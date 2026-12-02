@@ -1,5 +1,13 @@
-import { doc, getDoc, setDoc, updateDoc, increment, runTransaction } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
+import { getAuth } from 'firebase/auth';
 import { db } from '../lib/firebase';
+
+// Ovos de Ouro (platform_loyalty) — pontos NAO sao setados pelo cliente.
+// Concessao/resgate sao server-side (Admin SDK):
+//   - Concessao: POST /api/orders acumula `platform_loyalty` no `db.runTransaction`
+//     (base = orderDoc.total calculado no servidor; POINTS_PER_REAL=1; idempotente por orderId).
+//   - Resgate:   POST /api/platform-loyalty/redeem (requireAuth + `db.runTransaction` + saldo).
+// Regra Firestore `platform_loyalty` allow create,update,delete: if false.
 
 const POINTS_PER_REAL = 1;
 const REDEMPTION_RATE = 20;
@@ -20,59 +28,25 @@ export async function getPlatformPoints(userId: string): Promise<PlatformPointsP
   return { userId, totalPoints: 0, lifetimePoints: 0, pointsHistory: [], updatedAt: new Date().toISOString() };
 }
 
-export async function awardPlatformPoints(userId: string, orderTotal: number) {
-  const pointsEarned = Math.floor(orderTotal * POINTS_PER_REAL);
-  if (pointsEarned <= 0) return null;
-
-  try {
-    const ref = doc(db, 'platform_loyalty', userId);
-    const existing = await getPlatformPoints(userId);
-
-    const updated = {
-      userId,
-      totalPoints: existing.totalPoints + pointsEarned,
-      lifetimePoints: existing.lifetimePoints + pointsEarned,
-      pointsHistory: [
-        ...existing.pointsHistory,
-        { amount: pointsEarned, type: 'earn' as const, description: `Pedido de R$ ${orderTotal.toFixed(2)}`, createdAt: new Date().toISOString() }
-      ].slice(-100),
-      updatedAt: new Date().toISOString(),
-    };
-
-    await setDoc(ref, updated);
-    return { earned: pointsEarned, total: updated.totalPoints };
-  } catch {
-    return null;
-  }
-}
-
+/**
+ * Resgate de Ovos de Ouro — server-side. Nao grava no Firestore do cliente.
+ * `pointsToRedeem` e so um pedido; o servidor verifica saldo e debita atomicamente.
+ */
 export async function redeemPlatformPoints(userId: string, pointsToRedeem: number) {
   if (pointsToRedeem < 100) return null;
 
-  const profile = await getPlatformPoints(userId);
-  if (profile.totalPoints < pointsToRedeem) return null;
-
-  const discountValue = Math.floor(pointsToRedeem / REDEMPTION_RATE);
+  const token = await getAuth().currentUser?.getIdToken();
+  if (!token) return null;
 
   try {
-    const ref = doc(db, 'platform_loyalty', userId);
-    await runTransaction(db, async (transaction) => {
-      const snap = await transaction.get(ref);
-      if (!snap.exists()) throw new Error('Profile not found');
-      const data = snap.data() as PlatformPointsProfile;
-      if (data.totalPoints < pointsToRedeem) throw new Error('Insufficient points');
-
-      transaction.update(ref, {
-        totalPoints: increment(-pointsToRedeem),
-        pointsHistory: [
-          ...data.pointsHistory,
-          { amount: -pointsToRedeem, type: 'redeem', description: `Resgate: R$ ${discountValue.toFixed(2)} de desconto`, createdAt: new Date().toISOString() }
-        ].slice(-100),
-        updatedAt: new Date().toISOString(),
-      });
+    const res = await fetch('/api/platform-loyalty/redeem', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ pointsToRedeem }),
     });
-
-    return { discountCents: discountValue, pointsUsed: pointsToRedeem };
+    if (!res.ok) return null;
+    const data = await res.json().catch(() => null);
+    return data ? { discountCents: data.discount, pointsUsed: data.pointsUsed } : null;
   } catch {
     return null;
   }
@@ -81,3 +55,6 @@ export async function redeemPlatformPoints(userId: string, pointsToRedeem: numbe
 export function pointsToDiscount(points: number) {
   return Math.floor(points / REDEMPTION_RATE);
 }
+
+// POINTS_PER_REAL re-exportado para compatibilidade; concessao e feita no servidor.
+export const POINTS_PER_REAL_RATE = POINTS_PER_REAL;

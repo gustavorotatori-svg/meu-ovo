@@ -173,6 +173,7 @@ service cloud.firestore {
       allow list: if isPlatformAdmin();
       allow create: if isSignedIn()
         && incoming().userId == request.auth.uid
+        && incoming().restaurantId is string
         && incoming().dishId is string
         && incoming().rating is number
         && incoming().rating >= 1 && incoming().rating <= 5
@@ -191,7 +192,10 @@ service cloud.firestore {
         && incoming().restaurantId is string
         && incoming().restaurantRating is number
         && incoming().restaurantRating >= 1 && incoming().restaurantRating <= 5
-        && incoming().year == request.time.date().year();
+        && incoming().year == request.time.date().year()
+        // Segurança: pedido precisa existir, pertencer ao usuário e ser do restaurante.
+        && get(/databases/$(database)/documents/orders/$(incoming().orderId)).data.userId == request.auth.uid
+        && get(/databases/$(database)/documents/orders/$(incoming().orderId)).data.restaurantId == incoming().restaurantId;
       allow update, delete: if false;
     }
 
@@ -265,10 +269,13 @@ service cloud.firestore {
     match /loyalty_profiles/{profileId} {
       allow read, list: if isOwnerOrAdmin(resource.data.restaurantId)
         || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      // Segurança: cliente só auto-cria perfil próprio com saldo ZERO.
+      // Pontos são creditados pelo dono (awardLoyaltyPoints) / servidor, não pelo cliente.
       allow create: if incoming().customerId is string
         && incoming().pointsBalance is number
         && (isOwnerOrAdmin(incoming().restaurantId)
-            || (isSignedIn() && incoming().customerId == request.auth.uid));
+            || (isSignedIn() && incoming().customerId == request.auth.uid
+                && incoming().pointsBalance == 0));
       // O cliente pode atualizar o proprio nome, mas NAO o saldo: pontos sao
       // creditados pelo dono quando o pedido e aceito (awardLoyaltyPoints) e
       // debitados pelo servidor em /api/orders. Permitir pointsBalance aqui
@@ -304,7 +311,9 @@ service cloud.firestore {
     // ─── PLATFORM LOYALTY ──────────────────────────────────────────────────────
     match /platform_loyalty/{userId} {
       allow read: if request.auth.uid == userId || isPlatformAdmin();
-      allow write: if request.auth.uid == userId;
+      // Seguranca: pontos NAO sao setados pelo cliente. Concessao/resgate so via
+      // Admin SDK server-side (/api/orders + /api/platform-loyalty/redeem), atomico.
+      allow create, update, delete: if false;
     }
 
     // ─── WHATSAPP CONVERSATIONS (server-side only via Admin SDK) ──────────────

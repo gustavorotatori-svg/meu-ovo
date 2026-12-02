@@ -6,6 +6,7 @@ import path from "path";
 import dotenv from "dotenv";
 import cors from "cors";
 import helmet from "helmet";
+import { timingSafeEqual } from "crypto";
 import { GoogleGenAI, Type } from "@google/genai";
 import { initializeApp as initAdminApp, cert, getApps } from "firebase-admin/app";
 import { getFirestore, FieldValue } from "firebase-admin/firestore";
@@ -367,11 +368,12 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "'unsafe-inline'", "https://www.gstatic.com", "https://www.googleapis.com", "https://js.sentry-cdn.com"],
+      scriptSrc: ["'self'", "https://www.gstatic.com", "https://www.googleapis.com", "https://js.sentry-cdn.com"],
+      workerSrc: ["'self'", "blob:"],
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
       fontSrc: ["'self'", "https://fonts.gstatic.com"],
       imgSrc: ["'self'", "data:", "blob:", "https:"],
-      connectSrc: ["'self'", "https://*.googleapis.com", "https://*.firebaseio.com", "wss://*.firebaseio.com", "https://sentry.io", "https://*.sentry.io"],
+      connectSrc: ["'self'", "blob:", "https://*.googleapis.com", "https://*.firebaseio.com", "wss://*.firebaseio.com", "https://sentry.io", "https://*.sentry.io"],
       frameAncestors: ["'none'"],
       baseUri: ["'self'"],
       formAction: ["'self'"]
@@ -410,6 +412,12 @@ function rateLimit(maxRequests, windowMs) {
     next();
   };
 }
+function safeEqual(a, b) {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return timingSafeEqual(bufA, bufB);
+}
 async function requireAuth(req, res, next) {
   const authHeader = req.headers.authorization || "";
   const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
@@ -430,9 +438,7 @@ async function requireAuth(req, res, next) {
 }
 app.get("/api/health", async (_req, res) => {
   const base = {
-    timestamp: (/* @__PURE__ */ new Date()).toISOString(),
-    env: process.env.VERCEL_ENV || "development",
-    region: process.env.VERCEL_REGION || void 0
+    timestamp: (/* @__PURE__ */ new Date()).toISOString()
   };
   if (!firebaseAdminInitialized) {
     return res.status(503).json({ ...base, status: "degraded", db: "not_initialized" });
@@ -447,8 +453,8 @@ app.get("/api/health", async (_req, res) => {
 });
 app.get("/api/cron/health", async (req, res) => {
   const expected = process.env.CRON_SECRET || process.env.API_SECRET_KEY;
-  const provided = req.headers.authorization;
-  if (!expected || provided !== `Bearer ${expected}`) {
+  const provided = req.headers.authorization || "";
+  if (!expected || !safeEqual(provided, `Bearer ${expected}`)) {
     return res.status(403).json({ error: "forbidden" });
   }
   try {
@@ -687,6 +693,17 @@ app.post("/api/orders", async (req, res) => {
   if (orderRateLimited(ip)) {
     return res.status(429).json({ error: "too_many_orders", message: "Muitos pedidos seguidos. Tente de novo em instantes." });
   }
+  let authedUid = null;
+  const authHeader = req.headers.authorization || "";
+  if (authHeader.startsWith("Bearer ") && authHeader.slice(7)) {
+    try {
+      const decoded = await getAuth().verifyIdToken(authHeader.slice(7));
+      authedUid = decoded.uid;
+      req.auth = { uid: decoded.uid };
+    } catch {
+      return res.status(401).json({ error: "Invalid or expired token" });
+    }
+  }
   try {
     const body = req.body || {};
     const restaurantIdClean = sanitizeId(body.restaurantId, 64);
@@ -775,21 +792,25 @@ app.post("/api/orders", async (req, res) => {
     }
     let rewardDiscount = 0;
     let appliedReward = null;
+    let rewardProfRef = null;
+    let rewardRequired = 0;
+    let rewardDesc = "";
     const rewardId = sanitizeId(body.rewardId, 64);
-    const customerId = sanitizeId(body.customerId, 64);
+    if (rewardId && !authedUid) {
+      return res.status(401).json({ error: "Autenticacao necessaria para resgatar fidelidade" });
+    }
     if (rewardId) {
       const rulesSnap = await db.collection("loyalty_rules").where("restaurantId", "==", restaurantIdClean).get();
       const rule = rulesSnap.docs.map((d) => d.data()).find((r) => r.id === rewardId || r.description === rewardId);
       if (!rule) return res.status(400).json({ error: "recompensa invalida" });
-      const required = toNumber(rule.pointsRequired);
+      rewardRequired = toNumber(rule.pointsRequired);
+      rewardDesc = String(rule.description || "");
       const loyaltyCol = db.collection("loyalty_profiles");
-      let profSnap = customerId ? await loyaltyCol.where("restaurantId", "==", restaurantIdClean).where("customerId", "==", customerId).limit(1).get() : null;
-      if ((!profSnap || profSnap.empty) && customerPhone && customerPhone !== "N/A") {
-        profSnap = await loyaltyCol.where("restaurantId", "==", restaurantIdClean).where("customerPhone", "==", customerPhone).limit(1).get();
-      }
-      let balance = profSnap && !profSnap.empty ? toNumber(profSnap.docs[0].data().pointsBalance) : 0;
-      if (balance < required) {
-        return res.status(400).json({ error: "pontos insuficientes", balance, required });
+      const customerId = authedUid;
+      const profSnap = await loyaltyCol.where("restaurantId", "==", restaurantIdClean).where("customerId", "==", customerId).limit(1).get();
+      const balance = profSnap && !profSnap.empty ? toNumber(profSnap.docs[0].data().pointsBalance) : 0;
+      if (balance < rewardRequired) {
+        return res.status(400).json({ error: "pontos insuficientes", balance, required: rewardRequired });
       }
       if (rule.type === "discount_percent") {
         rewardDiscount = subtotal * toNumber(rule.value) / 100;
@@ -805,29 +826,15 @@ app.post("/api/orders", async (req, res) => {
       }
       if (rewardDiscount > subtotal) rewardDiscount = subtotal;
       if (rewardDiscount < 0) rewardDiscount = 0;
-      appliedReward = { id: rewardId, pointsRequired: required, pointsDebited: required };
-      if (profSnap && !profSnap.empty) {
-        const profRef = profSnap.docs[0].ref;
-        await profRef.set(
-          {
-            pointsBalance: balance - required,
-            history: FieldValue.arrayUnion({
-              type: "redeem",
-              points: -required,
-              description: `Resgate: ${String(rule.description || "")}`,
-              createdAt: (/* @__PURE__ */ new Date()).toISOString()
-            })
-          },
-          { merge: true }
-        );
-      }
+      appliedReward = { id: rewardId, pointsRequired: rewardRequired, pointsDebited: rewardRequired };
+      rewardProfRef = profSnap && !profSnap.empty ? profSnap.docs[0].ref : null;
     }
     const deliveryFee = toNumber(body.deliveryFee);
     const tip = toNumber(body.tip);
     const caixinha = toNumber(body.meuOvoCaixinha);
     const donationAmount = toNumber(body.donationAmount);
-    const total = Math.max(0, subtotal - rewardDiscount - couponDiscount) + deliveryFee + tip + caixinha + donationAmount;
-    const uid = req.auth?.uid || null;
+    const total = Math.max(0, Math.max(0, subtotal - rewardDiscount - couponDiscount) + deliveryFee + tip + caixinha + donationAmount);
+    const uid = authedUid;
     const orderRef = db.collection("orders").doc();
     const orderDoc = {
       restaurantId: restaurantIdClean,
@@ -861,13 +868,58 @@ app.post("/api/orders", async (req, res) => {
     for (const k of Object.keys(orderDoc)) {
       if (orderDoc[k] === void 0) orderDoc[k] = null;
     }
-    await orderRef.set(orderDoc);
-    if (appliedCoupon) {
-      await db.collection("coupons").doc(appliedCoupon.id).set(
-        { usageCount: FieldValue.increment(1) },
-        { merge: true }
-      );
-    }
+    const couponRef = appliedCoupon ? db.collection("coupons").doc(appliedCoupon.id) : null;
+    await db.runTransaction(async (t) => {
+      if (couponRef) {
+        const cSnap = await t.get(couponRef);
+        if (!cSnap.exists) throw new Error("cupom nao encontrado");
+        const c = cSnap.data() || {};
+        const used = toNumber(c.usageCount);
+        const limit = c.usageLimit == null ? Infinity : toNumber(c.usageLimit);
+        if (c.isActive !== true || used >= limit) throw new Error("cupom esgotado");
+        t.set(couponRef, { usageCount: FieldValue.increment(1) }, { merge: true });
+      }
+      if (appliedReward && rewardProfRef) {
+        const pSnap = await t.get(rewardProfRef);
+        const cur = pSnap.exists ? toNumber((pSnap.data() || {}).pointsBalance) : 0;
+        if (cur < rewardRequired) throw new Error("pontos insuficientes");
+        t.set(rewardProfRef, {
+          pointsBalance: cur - rewardRequired,
+          history: FieldValue.arrayUnion({
+            type: "redeem",
+            points: -rewardRequired,
+            description: `Resgate: ${rewardDesc}`,
+            createdAt: (/* @__PURE__ */ new Date()).toISOString()
+          })
+        }, { merge: true });
+      }
+      t.set(orderRef, orderDoc);
+      if (authedUid) {
+        const pts = Math.floor(toNumber(orderDoc.total));
+        if (pts > 0) {
+          const plRef = db.collection("platform_loyalty").doc(authedUid);
+          const plSnap = await t.get(plRef);
+          const d = plSnap.data() || {};
+          const hist = Array.isArray(d.pointsHistory) ? d.pointsHistory : [];
+          const alreadyAwarded = hist.some((h) => h && h.orderId === orderRef.id);
+          if (!alreadyAwarded) {
+            const curTotal = toNumber(d.totalPoints);
+            const curLifetime = toNumber(d.lifetimePoints);
+            const orderTotalNum = typeof orderDoc.total === "number" ? orderDoc.total : 0;
+            t.set(plRef, {
+              userId: authedUid,
+              totalPoints: curTotal + pts,
+              lifetimePoints: curLifetime + pts,
+              pointsHistory: [
+                ...hist,
+                { amount: pts, type: "earn", description: `Pedido de R$ ${orderTotalNum.toFixed(2)}`, createdAt: (/* @__PURE__ */ new Date()).toISOString(), orderId: orderRef.id }
+              ].slice(-100),
+              updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+            }, { merge: true });
+          }
+        }
+      }
+    });
     res.status(201).json({
       id: orderRef.id,
       total,
@@ -1027,6 +1079,37 @@ app.get("/api/order/:id/status", async (req, res) => {
   } catch (error) {
     console.error("[Order Status] Error:", error);
     res.status(500).json({ error: "Internal error" });
+  }
+});
+app.post("/api/platform-loyalty/redeem", requireAuth, async (req, res) => {
+  if (!firebaseAdminInitialized) {
+    return res.status(503).json({ error: "Service unavailable" });
+  }
+  const uid = req.auth.uid;
+  const pts = Math.floor(toNumber((req.body || {}).pointsToRedeem));
+  if (pts < 100) return res.status(400).json({ error: "Minimo 100 pontos" });
+  try {
+    const db = adminDb();
+    const ref = db.collection("platform_loyalty").doc(uid);
+    await db.runTransaction(async (t) => {
+      const s = await t.get(ref);
+      const d = s.data() || {};
+      const cur = toNumber(d.totalPoints);
+      if (cur < pts) throw new Error("pontos insuficientes");
+      const hist = Array.isArray(d.pointsHistory) ? d.pointsHistory : [];
+      t.set(ref, {
+        totalPoints: cur - pts,
+        pointsHistory: [
+          ...hist,
+          { amount: -pts, type: "redeem", description: `Resgate: R$ ${(Math.floor(pts / 20) / 100).toFixed(2)} de desconto`, createdAt: (/* @__PURE__ */ new Date()).toISOString() }
+        ].slice(-100),
+        updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+      }, { merge: true });
+    });
+    res.json({ pointsUsed: pts, discount: Math.floor(pts / 20) });
+  } catch (e) {
+    const insufficient = e?.message === "pontos insuficientes";
+    res.status(insufficient ? 400 : 500).json({ error: insufficient ? "pontos insuficientes" : "Failed to redeem" });
   }
 });
 app.post("/api/order/:id/payment-confirm", requireAuth, async (req, res) => {

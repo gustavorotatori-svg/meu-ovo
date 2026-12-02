@@ -1,6 +1,7 @@
 import express from "express";
 import path from "path";
 import { createServer as createViteServer } from "vite";
+import { timingSafeEqual } from "crypto";
 import { GoogleGenAI, Type } from "@google/genai";
 import dotenv from "dotenv";
 import cors from "cors";
@@ -51,15 +52,21 @@ async function startServer() {
   const app = express();
   const PORT = 3000;
 
+  // Confiar em 1 proxy reverso (Vercel/Nginx) para obter IP real em rate limiting.
+  app.set('trust proxy', 1);
+
   app.use(helmet({
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", "'unsafe-inline'", "https://www.gstatic.com", "https://www.googleapis.com", "https://js.sentry-cdn.com"],
+        // Sem 'unsafe-inline' em script-src: não há <script> inline; 'script-src-attr none' bloqueia handlers inline.
+        scriptSrc: ["'self'", "https://www.gstatic.com", "https://www.googleapis.com", "https://js.sentry-cdn.com"],
+        // workerSrc: libera workers do Sentry (blob:) e service workers sem cair em script-src.
+        workerSrc: ["'self'", "blob:"],
         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
         fontSrc: ["'self'", "https://fonts.gstatic.com"],
         imgSrc: ["'self'", "data:", "blob:", "https:"],
-        connectSrc: ["'self'", "https://*.googleapis.com", "https://*.firebaseio.com", "wss://*.firebaseio.com", "https://sentry.io", "https://*.sentry.io"],
+        connectSrc: ["'self'", "blob:", "https://*.googleapis.com", "https://*.firebaseio.com", "wss://*.firebaseio.com", "https://sentry.io", "https://*.sentry.io"],
         frameAncestors: ["'none'"],
         baseUri: ["'self'"],
         formAction: ["'self'"],
@@ -104,13 +111,20 @@ async function startServer() {
   app.use('/api', rateLimit(30, 60000));
 
   // API key authentication for AI/costly endpoints
+  // Comparação em tempo constante + chave dedicada (não reutiliza GEMINI_API_KEY).
+  function safeEqual(a: string, b: string): boolean {
+    const bufA = Buffer.from(a);
+    const bufB = Buffer.from(b);
+    if (bufA.length !== bufB.length) return false;
+    return timingSafeEqual(bufA, bufB);
+  }
   function requireApiKey(req: express.Request, res: express.Response, next: express.NextFunction) {
-    const apiKey = req.headers['x-api-key'] as string;
-    const validKey = process.env.API_SECRET_KEY || process.env.GEMINI_API_KEY;
+    const apiKey = (req.headers['x-api-key'] as string) || '';
+    const validKey = process.env.API_SECRET_KEY;
     if (!validKey) {
       return res.status(500).json({ error: 'Server misconfigured' });
     }
-    if (apiKey !== validKey) {
+    if (!safeEqual(apiKey, validKey)) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
     next();
@@ -123,8 +137,9 @@ async function startServer() {
     if (!token) {
       return res.status(401).json({ error: 'Authentication required' });
     }
+    // Não faz downgrade silencioso para API key: sem Firebase Admin não há como verificar o token.
     if (!firebaseAdminInitialized) {
-      return requireApiKey(req, res, next);
+      return res.status(503).json({ error: 'Service unavailable: authentication not configured' });
     }
     try {
       const decoded = await getAuth().verifyIdToken(token);
@@ -148,16 +163,10 @@ async function startServer() {
 
   // API Routes
   app.get("/api/health", (req, res) => {
+    // Não expor quais variáveis de ambiente/secrets estão configuradas.
     res.json({
       status: 'ok',
       timestamp: new Date().toISOString(),
-      env: {
-        gemini: !!process.env.GEMINI_API_KEY,
-        firebase: firebaseAdminInitialized,
-        pix: !!process.env.VITE_PLATFORM_PIX_KEY,
-        sentry: !!process.env.VITE_SENTRY_DSN,
-        webhook: !!process.env.WEBHOOK_SECRET,
-      },
     });
   });
 
@@ -606,7 +615,7 @@ Selecione ou crie também uma URL de imagem pública real (Unsplash ou Pexels) c
         return res.status(500).json({ success: false, message: "Server not configured" });
       }
       const authHeader = (req.headers['x-webhook-secret'] as string) || (req.headers['x-hub-signature-256'] as string) || '';
-      if (authHeader !== webhookSecret) {
+      if (!safeEqual(authHeader, webhookSecret)) {
         return res.status(401).json({ success: false, message: "Unauthorized" });
       }
       const db = adminDb();
@@ -618,6 +627,9 @@ Selecione ou crie também uma URL de imagem pública real (Unsplash ou Pexels) c
     }
   });
 
+  // Unknown /api/* -> 404 JSON (nao cair no SPA fallback / servir index.html).
+  app.use('/api', (req, res) => { res.status(404).json({ error: 'Not found' }); });
+
   // Vite middleware for development
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
@@ -627,11 +639,27 @@ Selecione ou crie também uma URL de imagem pública real (Unsplash ou Pexels) c
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
-    app.use(express.static(distPath));
+    // Não servir o bundle do servidor nem dotfiles por engano.
+    app.use((req, res, next) => {
+      if (/(^|\/)server\.cjs$/i.test(req.path) || /(^|\/)\.[^/]+/.test(req.path)) {
+        return res.status(404).end();
+      }
+      next();
+    });
+    app.use(express.static(distPath, { dotfiles: 'deny', index: 'index.html' }));
     app.get('*', (req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }
+
+  // Handler de erro global: não vazar stack traces / informação interna.
+  app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
+    void next;
+    console.error('[Error]', err?.message || err);
+    const status = Number.isInteger(err?.status) && err.status >= 400 && err.status < 500 ? err.status : 500;
+    if (res.headersSent) return;
+    res.status(status).json({ error: status >= 500 ? 'Internal server error' : (err?.message || 'Bad Request') });
+  });
 
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`Server running on http://localhost:${PORT}`);

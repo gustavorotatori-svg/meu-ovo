@@ -3,12 +3,13 @@ import path from "path";
 import dotenv from "dotenv";
 import cors from "cors";
 import helmet from "helmet";
+import { timingSafeEqual } from "crypto";
 
 dotenv.config();
 
 import { GoogleGenAI, Type } from "@google/genai";
 import { initializeApp as initAdminApp, cert, getApps } from 'firebase-admin/app';
-import { getFirestore, FieldValue } from 'firebase-admin/firestore';
+import { getFirestore, FieldValue, type DocumentReference } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { handleWebhook } from '../src/lib/whatsappWebhook.ts';
 
@@ -57,11 +58,12 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
-      scriptSrc: ["'self'", "'unsafe-inline'", "https://www.gstatic.com", "https://www.googleapis.com", "https://js.sentry-cdn.com"],
+      scriptSrc: ["'self'", "https://www.gstatic.com", "https://www.googleapis.com", "https://js.sentry-cdn.com"],
+      workerSrc: ["'self'", "blob:"],
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
       fontSrc: ["'self'", "https://fonts.gstatic.com"],
       imgSrc: ["'self'", "data:", "blob:", "https:"],
-      connectSrc: ["'self'", "https://*.googleapis.com", "https://*.firebaseio.com", "wss://*.firebaseio.com", "https://sentry.io", "https://*.sentry.io"],
+      connectSrc: ["'self'", "blob:", "https://*.googleapis.com", "https://*.firebaseio.com", "wss://*.firebaseio.com", "https://sentry.io", "https://*.sentry.io"],
       frameAncestors: ["'none'"],
       baseUri: ["'self'"],
       formAction: ["'self'"],
@@ -104,13 +106,19 @@ function rateLimit(maxRequests: number, windowMs: number) {
 }
 
 // API key authentication for AI/costly endpoints
+function safeEqual(a: string, b: string): boolean {
+  const bufA = Buffer.from(a);
+  const bufB = Buffer.from(b);
+  if (bufA.length !== bufB.length) return false;
+  return timingSafeEqual(bufA, bufB);
+}
 function requireApiKey(req: express.Request, res: express.Response, next: express.NextFunction) {
-  const apiKey = req.headers['x-api-key'] as string;
-  const validKey = process.env.API_SECRET_KEY || process.env.GEMINI_API_KEY;
+  const apiKey = (req.headers['x-api-key'] as string) || '';
+  const validKey = process.env.API_SECRET_KEY;
   if (!validKey) {
     return res.status(500).json({ error: 'Server misconfigured' });
   }
-  if (apiKey !== validKey) {
+  if (!safeEqual(apiKey, validKey)) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
   next();
@@ -140,8 +148,6 @@ async function requireAuth(req: express.Request, res: express.Response, next: ex
 app.get('/api/health', async (_req, res) => {
   const base = {
     timestamp: new Date().toISOString(),
-    env: process.env.VERCEL_ENV || 'development',
-    region: process.env.VERCEL_REGION || undefined,
   };
   if (!firebaseAdminInitialized) {
     return res.status(503).json({ ...base, status: 'degraded', db: 'not_initialized' });
@@ -159,8 +165,8 @@ app.get('/api/health', async (_req, res) => {
 // Vercel envia `Authorization: Bearer <CRON_SECRET>` automaticamente.
 app.get('/api/cron/health', async (req, res) => {
   const expected = process.env.CRON_SECRET || process.env.API_SECRET_KEY;
-  const provided = req.headers.authorization;
-  if (!expected || provided !== `Bearer ${expected}`) {
+  const provided = req.headers.authorization || '';
+  if (!expected || !safeEqual(provided, `Bearer ${expected}`)) {
     return res.status(403).json({ error: 'forbidden' });
   }
   try {
@@ -447,6 +453,20 @@ app.post('/api/orders', async (req, res) => {
     return res.status(429).json({ error: 'too_many_orders', message: 'Muitos pedidos seguidos. Tente de novo em instantes.' });
   }
 
+  // Guest checkout continua permitido, mas se houver Bearer token ele é verificado
+  // e o pedido fica vinculado ao usuário (userId) — sem confiar em id vindo do body.
+  let authedUid: string | null = null;
+  const authHeader = req.headers.authorization || '';
+  if (authHeader.startsWith('Bearer ') && authHeader.slice(7)) {
+    try {
+      const decoded = await getAuth().verifyIdToken(authHeader.slice(7));
+      authedUid = decoded.uid;
+      (req as express.Request & { auth?: { uid: string } }).auth = { uid: decoded.uid };
+    } catch {
+      return res.status(401).json({ error: 'Invalid or expired token' });
+    }
+  }
+
   try {
     const body = req.body || {};
     const restaurantIdClean = sanitizeId(body.restaurantId, 64);
@@ -555,33 +575,36 @@ app.post('/api/orders', async (req, res) => {
       appliedCoupon = { id: cSnap.docs[0].id, code: couponCode, discount: couponDiscount };
     }
 
-    // ── Fidelidade: confere saldo e debita ────────────────────────────────
+    // ── Fidelidade: confere saldo (débito + pedido são atômicos abaixo) ────
     let rewardDiscount = 0;
     let appliedReward: Record<string, unknown> | null = null;
+    let rewardProfRef: DocumentReference | null = null;
+    let rewardRequired = 0;
+    let rewardDesc = '';
     const rewardId = sanitizeId(body.rewardId, 64);
-    const customerId = sanitizeId(body.customerId, 64);
+    // Segurança: resgate de fidelidade exige usuário autenticado e usa APENAS o
+    // próprio perfil (uid verificado). Não aceita customerId/customerPhone do body.
+    if (rewardId && !authedUid) {
+      return res.status(401).json({ error: 'Autenticacao necessaria para resgatar fidelidade' });
+    }
     if (rewardId) {
       const rulesSnap = await db.collection('loyalty_rules').where('restaurantId', '==', restaurantIdClean).get();
       const rule = rulesSnap.docs.map((d) => d.data() as Record<string, unknown>)
         .find((r) => r.id === rewardId || r.description === rewardId);
       if (!rule) return res.status(400).json({ error: 'recompensa invalida' });
 
-const required = toNumber(rule.pointsRequired);
+      rewardRequired = toNumber(rule.pointsRequired);
+      rewardDesc = String(rule.description || '');
 
-      // O app identifica o perfil por customerId (logado) ou customerPhone.
       const loyaltyCol = db.collection('loyalty_profiles');
-      let profSnap = customerId
-        ? await loyaltyCol.where('restaurantId', '==', restaurantIdClean).where('customerId', '==', customerId).limit(1).get()
-        : null;
-      if ((!profSnap || profSnap.empty) && customerPhone && customerPhone !== 'N/A') {
-        profSnap = await loyaltyCol.where('restaurantId', '==', restaurantIdClean).where('customerPhone', '==', customerPhone).limit(1).get();
-      }
+      const customerId = authedUid!;
+      const profSnap = await loyaltyCol.where('restaurantId', '==', restaurantIdClean).where('customerId', '==', customerId).limit(1).get();
 
-      let balance = profSnap && !profSnap.empty
+      const balance = profSnap && !profSnap.empty
         ? toNumber((profSnap.docs[0].data() as Record<string, unknown>).pointsBalance)
         : 0;
-      if (balance < required) {
-        return res.status(400).json({ error: 'pontos insuficientes', balance, required });
+      if (balance < rewardRequired) {
+        return res.status(400).json({ error: 'pontos insuficientes', balance, required: rewardRequired });
       }
 
       if (rule.type === 'discount_percent') {
@@ -599,24 +622,9 @@ const required = toNumber(rule.pointsRequired);
       }
       if (rewardDiscount > subtotal) rewardDiscount = subtotal;
       if (rewardDiscount < 0) rewardDiscount = 0;
-      appliedReward = { id: rewardId, pointsRequired: required, pointsDebited: required };
-
-      // Debita saldo (Admin SDK: regra do cliente nao pode ser usada aqui).
-      if (profSnap && !profSnap.empty) {
-        const profRef = profSnap.docs[0].ref;
-        await profRef.set(
-          {
-            pointsBalance: balance - required,
-            history: FieldValue.arrayUnion({
-              type: 'redeem',
-              points: -required,
-              description: `Resgate: ${String(rule.description || '')}`,
-              createdAt: new Date().toISOString(),
-            }),
-          },
-          { merge: true }
-        );
-      }
+      appliedReward = { id: rewardId, pointsRequired: rewardRequired, pointsDebited: rewardRequired };
+      rewardProfRef = profSnap && !profSnap.empty ? profSnap.docs[0].ref : null;
+      // NOTA: débito de pontos NÃO é feito aqui; é aplicado atomicamente com o pedido.
     }
 
     // ── Taxas e total ─────────────────────────────────────────────────────
@@ -625,10 +633,10 @@ const required = toNumber(rule.pointsRequired);
     const caixinha = toNumber(body.meuOvoCaixinha);
     const donationAmount = toNumber(body.donationAmount);
 
-    const total = Math.max(0, subtotal - rewardDiscount - couponDiscount) + deliveryFee + tip + caixinha + donationAmount;
+    const total = Math.max(0, Math.max(0, subtotal - rewardDiscount - couponDiscount) + deliveryFee + tip + caixinha + donationAmount);
 
     // ── Grava com Admin SDK (regras do cliente nao se aplicam) ─────────────
-    const uid = (req as express.Request & { auth?: { uid: string } }).auth?.uid || null;
+    const uid = authedUid;
     const orderRef = db.collection('orders').doc();
     const orderDoc: Record<string, unknown> = {
       restaurantId: restaurantIdClean,
@@ -663,15 +671,72 @@ const required = toNumber(rule.pointsRequired);
     for (const k of Object.keys(orderDoc)) {
       if (orderDoc[k] === undefined) orderDoc[k] = null;
     }
-    await orderRef.set(orderDoc);
 
-    // Incrementa uso do cupom (contador do servidor, nao do cliente).
-    if (appliedCoupon) {
-      await db.collection('coupons').doc(appliedCoupon.id as string).set(
-        { usageCount: FieldValue.increment(1) },
-        { merge: true }
-      );
-    }
+    // ── Escrita ATÔMICA (Firestore transaction) ───────────────────────────
+    // Re-verifica cupom + re-lê saldo + débito + cria pedido + incrementa
+    // numa única transação: sem TOCTOU, sem pontos perdidos, sem corrida.
+    const couponRef = appliedCoupon ? db.collection('coupons').doc(appliedCoupon.id as string) : null;
+    await db.runTransaction(async (t) => {
+      // Re-verifica cupom + incrementa atomicamente (anti-TOCTOU / anti-corrida).
+      if (couponRef) {
+        const cSnap = await t.get(couponRef);
+        if (!cSnap.exists) throw new Error('cupom nao encontrado');
+        const c = (cSnap.data() || {}) as Record<string, unknown>;
+        const used = toNumber(c.usageCount);
+        const limit = c.usageLimit == null ? Infinity : toNumber(c.usageLimit);
+        if (c.isActive !== true || used >= limit) throw new Error('cupom esgotado');
+        t.set(couponRef, { usageCount: FieldValue.increment(1) }, { merge: true });
+      }
+
+      // Re-lê saldo + debita atomicamente; pedido só é criado se houver pontos.
+      if (appliedReward && rewardProfRef) {
+        const pSnap = await t.get(rewardProfRef);
+        const cur = pSnap.exists ? toNumber((pSnap.data() || {}).pointsBalance) : 0;
+        if (cur < rewardRequired) throw new Error('pontos insuficientes');
+        t.set(rewardProfRef, {
+          pointsBalance: cur - rewardRequired,
+          history: FieldValue.arrayUnion({
+            type: 'redeem',
+            points: -rewardRequired,
+            description: `Resgate: ${rewardDesc}`,
+            createdAt: new Date().toISOString(),
+          }),
+        }, { merge: true });
+      }
+
+      t.set(orderRef, orderDoc);
+
+      // ── Ovos de Ouro (platform_loyalty) server-side, atomico, idempotente ──
+      // Pontos NAO sao setados pelo cliente; base = orderDoc.total calculado no servidor.
+      // POINTS_PER_REAL=1. Nao premiar duas vezes pelo mesmo pedido (orderId).
+      if (authedUid) {
+        const pts = Math.floor(toNumber(orderDoc.total));
+        if (pts > 0) {
+          const plRef = db.collection('platform_loyalty').doc(authedUid);
+          const plSnap = await t.get(plRef);
+          const d = plSnap.data() || {};
+          const hist = Array.isArray((d as Record<string, unknown>).pointsHistory)
+            ? ((d as Record<string, unknown>).pointsHistory as Array<Record<string, unknown>>)
+            : [];
+          const alreadyAwarded = hist.some((h) => h && h.orderId === orderRef.id);
+          if (!alreadyAwarded) {
+            const curTotal = toNumber((d as Record<string, unknown>).totalPoints);
+            const curLifetime = toNumber((d as Record<string, unknown>).lifetimePoints);
+            const orderTotalNum = typeof orderDoc.total === 'number' ? orderDoc.total : 0;
+            t.set(plRef, {
+              userId: authedUid,
+              totalPoints: curTotal + pts,
+              lifetimePoints: curLifetime + pts,
+              pointsHistory: [
+                ...hist,
+                { amount: pts, type: 'earn', description: `Pedido de R$ ${orderTotalNum.toFixed(2)}`, createdAt: new Date().toISOString(), orderId: orderRef.id },
+              ].slice(-100),
+              updatedAt: new Date().toISOString(),
+            }, { merge: true });
+          }
+        }
+      }
+    });
 
     res.status(201).json({
       id: orderRef.id,
@@ -879,6 +944,41 @@ app.get("/api/order/:id/status", async (req, res) => {
   } catch (error: any) {
     console.error("[Order Status] Error:", error);
     res.status(500).json({ error: "Internal error" });
+  }
+});
+
+// ── Ovos de Ouro (platform_loyalty) resgate server-side, atomico ──────────
+// `redeemPlatformPoints` no cliente foi substituido por este endpoint.
+// Nao confia no cliente; verifica saldo dentro da transacao. REDEMPTION_RATE=20.
+app.post("/api/platform-loyalty/redeem", requireAuth, async (req, res) => {
+  if (!firebaseAdminInitialized) {
+    return res.status(503).json({ error: 'Service unavailable' });
+  }
+  const uid = (req as express.Request & { auth?: { uid: string } }).auth!.uid;
+  const pts = Math.floor(toNumber((req.body || {}).pointsToRedeem));
+  if (pts < 100) return res.status(400).json({ error: 'Minimo 100 pontos' });
+  try {
+    const db = adminDb();
+    const ref = db.collection('platform_loyalty').doc(uid);
+    await db.runTransaction(async (t) => {
+      const s = await t.get(ref);
+      const d = (s.data() || {}) as Record<string, unknown>;
+      const cur = toNumber(d.totalPoints);
+      if (cur < pts) throw new Error('pontos insuficientes');
+      const hist = Array.isArray(d.pointsHistory) ? (d.pointsHistory as Array<Record<string, unknown>>) : [];
+      t.set(ref, {
+        totalPoints: cur - pts,
+        pointsHistory: [
+          ...hist,
+          { amount: -pts, type: 'redeem', description: `Resgate: R$ ${(Math.floor(pts / 20) / 100).toFixed(2)} de desconto`, createdAt: new Date().toISOString() },
+        ].slice(-100),
+        updatedAt: new Date().toISOString(),
+      }, { merge: true });
+    });
+    res.json({ pointsUsed: pts, discount: Math.floor(pts / 20) });
+  } catch (e: any) {
+    const insufficient = e?.message === 'pontos insuficientes';
+    res.status(insufficient ? 400 : 500).json({ error: insufficient ? 'pontos insuficientes' : 'Failed to redeem' });
   }
 });
 

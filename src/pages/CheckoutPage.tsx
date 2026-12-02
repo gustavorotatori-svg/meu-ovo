@@ -18,7 +18,6 @@ import { QRCodeSVG } from 'qrcode.react';
 import { generatePixPayload } from '../lib/pix';
 import { getCustomerStats, checkCouponTargeting, CustomerStats } from '../services/customerRatingService';
 import { updateStreak } from '../services/streakService';
-import { awardPlatformPoints } from '../services/platformLoyaltyService';
 import { checkAndAwardAchievements, getAllAchievements } from '../services/achievementService';
 import { trackEvent } from '../lib/analytics';
 import { createOrder } from '../services/orderService';
@@ -552,11 +551,8 @@ const total = serverTotal ?? totalCalculado;
           setTimeout(() => toast.success(t('checkout.milestoneToast', { label: result.milestone.label, reward: result.milestone.reward })), 2000);
         }
       }).catch((err) => console.error('[Checkout] Streak update failed:', err));
-      awardPlatformPoints(user.id, total).then(result => {
-        if (result) {
-          setTimeout(() => toast.success(t('checkout.pointsToast', { earned: result.earned, total: result.total })), 3000);
-        }
-      }).catch((err) => console.error('[Checkout] Platform points failed:', err));
+      // Ovos de Ouro (platform_loyalty) sao concedidos server-side em POST /api/orders
+      // (Admin SDK, atomico, idempotente; base = total calculado no servidor; NAO setDoc cliente).
       checkAndAwardAchievements(user.id, {
         orderCount: 0,
         streakDays: 0,
