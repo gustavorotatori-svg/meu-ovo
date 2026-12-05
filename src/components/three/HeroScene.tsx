@@ -15,10 +15,22 @@ function Egg({ pointer, reduced }: { pointer: React.RefObject<{ x: number; y: nu
   const baseY = wide ? -0.1 : -0.25;
   const scale = wide ? 1 : 0.82;
 
-  // Forma oval inequivoca: esfera 3D com escala nao-uniforme (oval / elipsoide).
-  // (Substitui o perfil revolvido "LatheGeometry" que nao saia oval.)
+  // Forma de OVO (oval): perfil revolvido com topo mais estreito que a base.
   const geometry = useMemo(() => {
-    const g = new THREE.SphereGeometry(1, 64, 48);
+    const points: THREE.Vector2[] = [];
+    const height = 2.6;
+    const radius = 1.05;
+    const steps = 80;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps; // 0 = base, 1 = topo
+      const y = -height / 2 + t * height;
+      const yn = (t - 0.5) * 2; // -1 (base) .. 1 (topo)
+      // Fator ovo: estreita o topo e mantém base mais cheia
+      const eggFactor = 1 - 0.28 * yn;
+      const r = radius * Math.sqrt(Math.max(0, 1 - yn * yn)) * Math.max(0.35, eggFactor);
+      points.push(new THREE.Vector2(r, y));
+    }
+    const g = new THREE.LatheGeometry(points, 96);
     g.computeVertexNormals();
     return g;
   }, []);
@@ -47,8 +59,8 @@ function Egg({ pointer, reduced }: { pointer: React.RefObject<{ x: number; y: nu
 
   return (
     <group ref={group} position={[baseX, baseY, 0]} scale={scale}>
-      {/* Oval dourado (oval/elipsoide) + ouro. */}
-      <mesh geometry={geometry} scale={[1.30, 1.55, 1.30]} castShadow receiveShadow>
+      {/* Ovo 3D dourado (oval, topo mais estreito) */}
+      <mesh geometry={geometry} castShadow receiveShadow>
         <meshPhysicalMaterial
           ref={material}
           color={GOLD}
