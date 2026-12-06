@@ -1,11 +1,112 @@
+﻿import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle, ArrowRight, Zap, QrCode, BarChart2, Smartphone, Heart, ShoppingBag, Trophy, Shield, Star, CheckCircle2, Sticker, ChefHat, Package, ClipboardList, Gift, Ticket, Flame, Bell, X } from 'lucide-react';
+import { CheckCircle, ArrowRight, Zap, QrCode, BarChart2, Smartphone, Heart, ShoppingBag, Trophy, Shield, Star, CheckCircle2, Sticker, ChefHat, Package, ClipboardList, Gift, Ticket, Flame, Bell, X, Calculator } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import SEO from '../components/SEO';
 import BackButton from '../components/BackButton';
 import ScrollReveal from '../components/ScrollReveal';
 import { useTranslation, Trans } from 'react-i18next';
+
+function ROICalculator() {
+  const [ordersPerMonth, setOrdersPerMonth] = useState(300);
+  const [avgTicket, setAvgTicket] = useState(45);
+  const [marketplaceFee, setMarketplaceFee] = useState(27);
+
+  const monthlyRevenue = ordersPerMonth * avgTicket;
+  const monthlyFeeLost = monthlyRevenue * (marketplaceFee / 100);
+  const yearlyFeeLost = monthlyFeeLost * 12;
+
+  const fmt = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+
+  return (
+    <section className="py-20 bg-[#F9F9F9] border-t border-gray-100/80">
+      <div className="max-w-5xl mx-auto px-6">
+        <ScrollReveal direction="up" delay={0}>
+          <div className="text-center mb-10">
+            <div className="inline-flex items-center gap-2 bg-[#FFC928]/15 text-[#8a6500] px-4 py-2 rounded-full text-[10px] font-black uppercase tracking-widest mb-4">
+              <Calculator size={14} /> Simulador gratuito
+            </div>
+            <h2 className="text-3xl md:text-5xl font-black text-[#111] tracking-tight">
+              Quanto vocÃª deixa no marketplace?
+            </h2>
+            <p className="text-gray-500 text-base md:text-lg font-medium mt-4 max-w-2xl mx-auto">
+              Simule em segundos. Sem cadastro. Veja o quanto do seu faturamento pode ficar com vocÃª vendendo direto.
+            </p>
+          </div>
+        </ScrollReveal>
+
+        <ScrollReveal direction="up" delay={80}>
+          <div className="bg-white rounded-[2rem] border border-gray-100 shadow-2xl shadow-black/5 overflow-hidden">
+            <div className="grid grid-cols-1 lg:grid-cols-2">
+              <div className="p-8 md:p-10 space-y-6">
+                <div>
+                  <label className="block text-xs font-black uppercase tracking-widest text-gray-500 mb-2">Pedidos por mÃªs</label>
+                  <input
+                    type="range" min={30} max={2000} step={10} value={ordersPerMonth}
+                    onChange={(e) => setOrdersPerMonth(Number(e.target.value))}
+                    className="w-full accent-[#FFC928]"
+                  />
+                  <div className="mt-2 text-2xl font-black text-[#111]">{ordersPerMonth.toLocaleString('pt-BR')} <span className="text-sm font-bold text-gray-400">pedidos</span></div>
+                </div>
+                <div>
+                  <label className="block text-xs font-black uppercase tracking-widest text-gray-500 mb-2">Ticket mÃ©dio (R$)</label>
+                  <input
+                    type="range" min={15} max={200} step={5} value={avgTicket}
+                    onChange={(e) => setAvgTicket(Number(e.target.value))}
+                    className="w-full accent-[#FFC928]"
+                  />
+                  <div className="mt-2 text-2xl font-black text-[#111]">{fmt(avgTicket)}</div>
+                </div>
+                <div>
+                  <label className="block text-xs font-black uppercase tracking-widest text-gray-500 mb-2">Taxa do marketplace (%)</label>
+                  <input
+                    type="range" min={10} max={35} step={1} value={marketplaceFee}
+                    onChange={(e) => setMarketplaceFee(Number(e.target.value))}
+                    className="w-full accent-[#FFC928]"
+                  />
+                  <div className="mt-2 text-2xl font-black text-[#111]">{marketplaceFee}%</div>
+                </div>
+                <p className="text-[11px] text-gray-400 font-medium leading-relaxed">
+                  * SimulaÃ§Ã£o ilustrativa. As taxas variam por plataforma, plano e modalidade. Ajuste os nÃºmeros para o seu cenÃ¡rio.
+                </p>
+              </div>
+
+              <div className="bg-[#111] p-8 md:p-10 flex flex-col justify-center">
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 mb-2">VocÃª pode estar deixando de ficar com</p>
+                <div className="text-4xl md:text-5xl font-black text-[#FFC928] leading-none mb-2">{fmt(monthlyFeeLost)}</div>
+                <p className="text-sm font-bold text-gray-300 mb-8">por mÃªs em taxas ({fmt(yearlyFeeLost)}/ano)</p>
+
+                <div className="space-y-3 mb-8">
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-gray-400 font-medium">Faturamento mensal</span>
+                    <span className="text-white font-bold">{fmt(monthlyRevenue)}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-sm">
+                    <span className="text-gray-400 font-medium">Taxa marketplace ({marketplaceFee}%)</span>
+                    <span className="text-red-400 font-bold">- {fmt(monthlyFeeLost)}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-sm border-t border-white/10 pt-3">
+                    <span className="text-gray-300 font-bold">Com Meu Ovo (0% comissÃ£o)</span>
+                    <span className="text-emerald-400 font-black">{fmt(monthlyFeeLost)} a mais</span>
+                  </div>
+                </div>
+
+                <Link
+                  to="/cadastro-restaurante"
+                  className="inline-flex justify-center items-center gap-2 bg-[#FFC928] hover:bg-[#ffe083] text-[#111] font-black px-8 py-4 rounded-2xl text-sm uppercase tracking-widest transition-all hover:scale-[1.02] active:scale-95"
+                >
+                  Criar meu cardÃ¡pio grÃ¡tis <ArrowRight size={16} />
+                </Link>
+                <p className="text-[10px] text-gray-500 mt-3 text-center font-medium">GrÃ¡tis. Sem cartÃ£o. Pedidos direto no seu WhatsApp.</p>
+              </div>
+            </div>
+          </div>
+        </ScrollReveal>
+      </div>
+    </section>
+  );
+}
 
 export default function ForRestaurantsPage() {
   const { t } = useTranslation();
@@ -37,11 +138,11 @@ export default function ForRestaurantsPage() {
               {/* Colored tag row */}
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <span className="text-[10px] font-black uppercase tracking-widest bg-gradient-to-r from-emerald-400 via-emerald-300 to-emerald-400 bg-clip-text text-transparent animate-gradient-shift inline-flex items-center gap-1">
-                  <span className="text-emerald-400">✦</span> {t('rest.ebTax')}
-                  <span className="hidden sm:inline text-emerald-400/30">•</span>
+                  <span className="text-emerald-400">âœ¦</span> {t('rest.ebTax')}
+                  <span className="hidden sm:inline text-emerald-400/30">â€¢</span>
                 </span>
                 <span className="text-[10px] font-black uppercase tracking-widest bg-gradient-to-r from-orange-400 via-orange-300 to-orange-400 bg-clip-text text-transparent animate-gradient-shift inline-flex items-center gap-1">
-                  <span className="text-orange-400">✦</span> {t('rest.ebPix')}
+                  <span className="text-orange-400">âœ¦</span> {t('rest.ebPix')}
                 </span>
               </div>
 
@@ -108,7 +209,7 @@ export default function ForRestaurantsPage() {
                         <span className="text-[9px] font-black text-orange-400 bg-orange-950 px-1.5 py-0.5 rounded uppercase">{t('rest.mockPreparing')}</span>
                         <span className="text-[10px] font-bold text-gray-300">#2384 &bull; Carlos M.</span>
                       </div>
-                      <p className="text-xs text-white font-bold leading-none">1x Parmegiana + Fritas Rústicas</p>
+                      <p className="text-xs text-white font-bold leading-none">1x Parmegiana + Fritas RÃºsticas</p>
                     </div>
                     <span className="text-xs font-black text-[#FFC928]">R$ 49,90</span>
                   </div>
@@ -119,7 +220,7 @@ export default function ForRestaurantsPage() {
                         <span className="text-[9px] font-black text-emerald-400 bg-emerald-950 px-1.5 py-0.5 rounded uppercase">{t('rest.mockReady')}</span>
                         <span className="text-[10px] font-bold text-gray-300">#2383 &bull; Marina S.</span>
                       </div>
-                      <p className="text-xs text-white font-bold leading-none">2x Hambúrguer Artesanal Meu Ovo</p>
+                      <p className="text-xs text-white font-bold leading-none">2x HambÃºrguer Artesanal Meu Ovo</p>
                     </div>
                     <span className="text-xs font-black text-emerald-400">R$ 78,00</span>
                   </div>
@@ -128,13 +229,13 @@ export default function ForRestaurantsPage() {
                 {/* Colorful dynamic profit indicator card nested in black box */}
                 <div className="bg-black/50 border border-emerald-500/20 rounded-2xl p-4 flex items-center justify-between">
                   <div className="space-y-0.5">
-                    <span className="text-[8px] font-black text-gray-400 uppercase tracking-widest block">Margem Preservada</span>
+                    <span className="text-[8px] font-black text-gray-400 uppercase tracking-widest block">Exemplo (sem taxa de marketplace)</span>
                     <span className="text-2xl font-black italic text-emerald-400 leading-none">100% Livre de Taxas</span>
                   </div>
                   <div className="text-right">
-                    <span className="text-[8px] font-black text-emerald-400 uppercase tracking-widest block">Economia Estimada</span>
+                    <span className="text-[8px] font-black text-emerald-400 uppercase tracking-widest block">Economia estimada (exemplo)</span>
                     <span className="text-xs font-bold text-white bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-1 rounded-xl inline-block mt-0.5">
-                      + R$ 2.450 /mês
+                      + R$ 2.450 /mÃªs
                     </span>
                   </div>
                 </div>
@@ -147,7 +248,7 @@ export default function ForRestaurantsPage() {
 
       <section className="py-24 max-w-7xl mx-auto px-4">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Professional Cardápio Card */}
+          {/* Professional CardÃ¡pio Card */}
           <ScrollReveal direction="up" delay={0}>
           <div className="bg-white rounded-[3rem] p-10 md:p-16 border border-gray-100 shadow-2xl shadow-black/5 hover:border-[#FFC928]/30 transition-all group">
             <div className="w-16 h-16 bg-[#F9F9F9] rounded-2xl flex items-center justify-center mb-8 border border-gray-100 shadow-inner group-hover:bg-[#FFC928]/10 transition-colors">
@@ -195,7 +296,7 @@ export default function ForRestaurantsPage() {
                 </div>
                 <div className="space-y-1">
                   <p className="text-green-500">{t('rest.mockOrderTitle')}</p>
-                  <p className="text-white"><span className="text-gray-500">{t('rest.mockCustomer')}</span> João Silva</p>
+                  <p className="text-white"><span className="text-gray-500">{t('rest.mockCustomer')}</span> JoÃ£o Silva</p>
                   <p className="text-white"><span className="text-gray-500">{t('rest.mockType')}</span> {t('rest.mockDelivery')}</p>
                   <p className="text-white"><span className="text-gray-500">{t('rest.mockAddress')}</span> Rua X, 123</p>
                   <p className="text-green-400 pt-2">1x Pizza Calabresa - R$49,90</p>
@@ -229,7 +330,7 @@ export default function ForRestaurantsPage() {
               {t('rest.labelCardDesc')}
             </p>
 
-            {/* Label Visual Mockup — like the terminal mockup above */}
+            {/* Label Visual Mockup â€” like the terminal mockup above */}
             <div className="bg-[#111] rounded-2xl p-6 border border-white/10 shadow-inner mb-8">
               <div className="flex gap-2 mb-4">
                 <div className="w-2 h-2 rounded-full bg-red-500" />
@@ -258,9 +359,9 @@ export default function ForRestaurantsPage() {
                 <div className="border-t border-dashed border-gray-300 pt-2 mt-2">
                   <p className="text-[8px] font-bold text-gray-500 uppercase tracking-wider mb-1">{t('rest.lblAllergens')}</p>
                   <div className="flex gap-2 text-[11px]">
-                    <span>🥚 {t('allergen.gluten')}</span>
-                    <span>🥛 {t('allergen.milk')}</span>
-                    <span>🌾 {t('allergen.eggs')}</span>
+                    <span>ðŸ¥š {t('allergen.gluten')}</span>
+                    <span>ðŸ¥› {t('allergen.milk')}</span>
+                    <span>ðŸŒ¾ {t('allergen.eggs')}</span>
                   </div>
                 </div>
                 <p className="text-center text-[9px] font-bold text-gray-600 border-t border-dashed border-gray-300 pt-2 mt-2">{t('rest.lblKeep')}</p>
@@ -317,7 +418,9 @@ export default function ForRestaurantsPage() {
         </div>
       </section>
 
-      {/* Transparência de Notas Section */}
+      <ROICalculator />
+
+      {/* TransparÃªncia de Notas Section */}
       <section id="revolucao" className="py-20 bg-white border-t border-gray-100/80">
         <div className="max-w-5xl mx-auto px-6">
           <ScrollReveal direction="up" delay={0}>
@@ -335,7 +438,7 @@ export default function ForRestaurantsPage() {
                   {t('rest.revTitleA')}<br />{t('rest.revTitleB')} <span className="text-[#FFC928]">{t('rest.revTitleC')}</span>
                 </h3>
                 <p className="text-gray-300 text-sm md:text-base font-medium leading-relaxed">
-                  <Trans i18nKey="rest.revDesc">No Meu Ovo, <strong className="text-white">o restaurante dá a nota no cliente</strong>. No momento do pedido, você vê a reputação do cliente e decide se aceita ou não. Cliente difícil fica com nota baixa e você não precisa mais ser refém de avaliações públicas injustas. O restaurante é o grande astro — o cliente é bem-vindo, mas também é avaliado.</Trans>
+                  <Trans i18nKey="rest.revDesc">No Meu Ovo, <strong className="text-white">o restaurante dÃ¡ a nota no cliente</strong>. No momento do pedido, vocÃª vÃª a reputaÃ§Ã£o do cliente e decide se aceita ou nÃ£o. Cliente difÃ­cil fica com nota baixa e vocÃª nÃ£o precisa mais ser refÃ©m de avaliaÃ§Ãµes pÃºblicas injustas. O restaurante Ã© o grande astro â€” o cliente Ã© bem-vindo, mas tambÃ©m Ã© avaliado.</Trans>
                 </p>
                 <div className="p-4 bg-white/5 border border-white/10 rounded-2xl">
                   <p className="text-xs text-gray-400 font-bold uppercase tracking-wider mb-1">{t('rest.revDiffLabel')}</p>
@@ -348,7 +451,7 @@ export default function ForRestaurantsPage() {
               <div className="lg:col-span-5 bg-black/50 border-2 border-white/10 rounded-3xl p-6 space-y-4 shadow-xl w-full">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 bg-[#FFC928] text-black font-black text-xs rounded-xl flex items-center justify-center">
-                    🍳
+                    ðŸ³
                   </div>
                   <div>
                     <h4 className="text-xs font-black text-white uppercase tracking-wider">{t('rest.mockClient')}</h4>
@@ -424,15 +527,15 @@ export default function ForRestaurantsPage() {
                       <span className="text-[9px] font-black text-orange-400">8'</span>
                     </div>
                     <p className="text-xs text-white font-bold">1x Parmegiana</p>
-                    <p className="text-[10px] text-gray-400 mt-1">🥩 Molho → Empanar → Fritar → Queijo → Salada</p>
+                    <p className="text-[10px] text-gray-400 mt-1">ðŸ¥© Molho â†’ Empanar â†’ Fritar â†’ Queijo â†’ Salada</p>
                   </div>
                   <div className="bg-white/5 border border-white/5 rounded-xl p-4">
                     <div className="flex items-center justify-between mb-2">
                        <span className="text-[9px] font-black text-emerald-400 bg-emerald-950 px-1.5 py-0.5 rounded uppercase">{t('rest.kdsReady')}</span>
                       <span className="text-[9px] font-black text-emerald-400">3'</span>
                     </div>
-                    <p className="text-xs text-white font-bold">2x Hambúrguer Artesanal</p>
-                    <p className="text-[10px] text-gray-400 mt-1">🥩 Pão → Blend → Queijo → Montagem</p>
+                    <p className="text-xs text-white font-bold">2x HambÃºrguer Artesanal</p>
+                    <p className="text-[10px] text-gray-400 mt-1">ðŸ¥© PÃ£o â†’ Blend â†’ Queijo â†’ Montagem</p>
                   </div>
                 </div>
               </div>
@@ -471,7 +574,7 @@ export default function ForRestaurantsPage() {
 
               {/* Rows */}
               {[
-                { feature: t('rest.rowFee'), meuOvo: '0%', competitor: '12–27%+', highlight: true },
+                { feature: t('rest.rowFee'), meuOvo: '0%', competitor: '12â€“27%+', highlight: true },
                 { feature: t('rest.rowMonthly'), meuOvo: t('rest.freeVal'), competitor: t('rest.variesVal'), highlight: false },
                 { feature: t('rest.rowOwner'), meuOvo: true, competitor: false, highlight: true },
                 { feature: t('rest.rowRates'), meuOvo: true, competitor: false, highlight: true },
@@ -514,7 +617,7 @@ export default function ForRestaurantsPage() {
                 <p className="text-gray-400 text-sm font-bold uppercase tracking-widest mb-3">{t('rest.saveEyebrow')}</p>
                 <p className="text-4xl md:text-6xl font-black text-[#FFC928] mb-4">{t('rest.saveValue')}</p>
                 <p className="text-gray-400 text-sm font-medium max-w-lg mx-auto">
-                  <Trans i18nKey="rest.saveText">Se um restaurante fatura R$ 15.000/mês e paga 23% de comissão nos grandes apps de delivery, são <span className="text-white font-bold">R$ 3.450/mês</span> que vão para o bolso do app. No Meu Ovo, essa grana é sua.</Trans>
+                  <Trans i18nKey="rest.saveText">Se um restaurante fatura R$ 15.000/mÃªs e paga 23% de comissÃ£o nos grandes apps de delivery, sÃ£o <span className="text-white font-bold">R$ 3.450/mÃªs</span> que vÃ£o para o bolso do app. No Meu Ovo, essa grana Ã© sua.</Trans>
                 </p>
               </div>
             </div>
@@ -567,8 +670,8 @@ export default function ForRestaurantsPage() {
                 <span className="text-[#FFC928]">{t('rest.ovoTitleB')}</span>
               </h2>
               <p className="text-gray-500 text-sm md:text-base font-medium max-w-xl leading-relaxed">
-                <Trans i18nKey="rest.ovoDesc">Uma competição justa onde apenas quem realmente comprou e finalizou o pedido pode avaliar seus pratos. Bebidas não entram na disputa. 
-                <strong className="text-[#111]">Você não vê as notas</strong> — o ranking é 100% privado, visível apenas para a administração da plataforma. 
+                <Trans i18nKey="rest.ovoDesc">Uma competiÃ§Ã£o justa onde apenas quem realmente comprou e finalizou o pedido pode avaliar seus pratos. Bebidas nÃ£o entram na disputa. 
+                <strong className="text-[#111]">VocÃª nÃ£o vÃª as notas</strong> â€” o ranking Ã© 100% privado, visÃ­vel apenas para a administraÃ§Ã£o da plataforma. 
                 No dia 20 de Dezembro, revelamos os vencedores: Top 3 por tipo de cozinha, Top 3 por bairro e Top 3 por cidade. 
                 Os pratos premiados ganham um selo exclusivo para usar durante todo o ano seguinte.</Trans>
               </p>

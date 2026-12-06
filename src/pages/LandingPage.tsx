@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+﻿import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, CheckCircle, Plus, Star, ChevronLeft, ChevronRight, Sticker, ChevronDown, X, Package, ClipboardList, Gift, Ticket, Flame, BarChart2, Bell, FileText, Wallet, MessageSquare, ChefHat, Smartphone } from 'lucide-react';
 import ScrollReveal from '../components/ScrollReveal';
 import { useTranslation } from 'react-i18next';
@@ -18,36 +18,36 @@ const HeroScene = lazy(() => import('../components/three/HeroScene'));
 
 const faqData = [
   {
-    q: 'O Meu Ovo realmente é gratuito?',
-    a: 'Sim. Sem mensalidade, sem setup e sem comissão. Nossa receita vem de parcerias e serviços premium opcionais.'
+    q: 'O Meu Ovo realmente Ã© gratuito?',
+    a: 'Sim. Sem mensalidade, sem setup e sem comissÃ£o. Nossa receita vem de parcerias e serviÃ§os premium opcionais.'
   },
   {
     q: 'Como os pedidos chegam no restaurante?',
-    a: 'Direto para o WhatsApp do restaurante — e tudo fica registrado no painel administrativo.'
+    a: 'Direto para o WhatsApp do restaurante â€” e tudo fica registrado no painel administrativo.'
   },
   {
     q: 'Preciso saber programar para usar?',
-    a: 'Não. O cadastro leva menos de 10 minutos e o painel é simples — qualquer ajuda, falamos no WhatsApp.'
+    a: 'NÃ£o. O cadastro leva menos de 10 minutos e o painel Ã© simples â€” qualquer ajuda, falamos no WhatsApp.'
   },
   {
-    q: 'E se eu já uso grandes apps de delivery?',
-    a: 'Pode usar junto. Enquanto os grandes apps cobram até 27% por pedido, aqui a taxa é zero.'
+    q: 'E se eu jÃ¡ uso grandes apps de delivery?',
+    a: 'Pode usar junto. Enquanto os grandes apps cobram atÃ© 27% por pedido, aqui a taxa Ã© zero.'
   },
   {
     q: 'Meus clientes precisam baixar algum app?',
-    a: 'Não. O cardápio abre no navegador do celular — basta escanear o QR Code ou clicar no link que você compartilhar no WhatsApp, Instagram ou onde quiser. Nenhum download necessário.'
+    a: 'NÃ£o. O cardÃ¡pio abre no navegador do celular â€” basta escanear o QR Code ou clicar no link que vocÃª compartilhar no WhatsApp, Instagram ou onde quiser. Nenhum download necessÃ¡rio.'
   },
   {
-    q: 'Funciona para delivery, retirada e salão?',
-    a: 'Sim: delivery, retirada e salão. O cliente escolhe no checkout.'
+    q: 'Funciona para delivery, retirada e salÃ£o?',
+    a: 'Sim: delivery, retirada e salÃ£o. O cliente escolhe no checkout.'
   },
   {
     q: 'Preciso ter CNPJ?',
-    a: 'Não. Basta um WhatsApp válido para receber os pedidos.'
+    a: 'NÃ£o. Basta um WhatsApp vÃ¡lido para receber os pedidos.'
   },
   {
-    q: 'Como funciona a doação no checkout?',
-    a: 'O cliente pode doar no pedido. 100% vai para instituições que combatem a fome — sem custo para o restaurante.'
+    q: 'Como funciona a doaÃ§Ã£o no checkout?',
+    a: 'O cliente pode doar no pedido. 100% vai para instituiÃ§Ãµes que combatem a fome â€” sem custo para o restaurante.'
   }
 ];
 
@@ -80,39 +80,39 @@ export default function LandingPage() {
 
   const testimonials = [
     {
-      name: 'João da Silva',
-      restaurant: 'Pizzaria do João',
+      name: 'JoÃ£o da Silva',
+      restaurant: 'Pizzaria do JoÃ£o',
       location: 'Vila Mariana, SP',
-      tag: 'Pizzaria • Economia Operacional',
-      text: 'Antes eu pagava quase 30% de comissão por cada pizza vendida para os grandes aplicativos. Agora o pedido vai direto pro meu WhatsApp e controlo tudo com as telas do Meu Ovo. Minha margem dobrou e comprei um forno de esteira novo!',
-      saving: 'R$ 4.200/mês economizados',
+      tag: 'Pizzaria â€¢ Economia Operacional',
+      text: 'Antes eu pagava quase 30% de comissÃ£o por cada pizza vendida para os grandes aplicativos. Agora o pedido vai direto pro meu WhatsApp e controlo tudo com as telas do Meu Ovo. Minha margem dobrou e comprei um forno de esteira novo!',
+      saving: 'R$ 4.200/mÃªs de economia/mês (exemplo)',
       image: 'https://images.pexels.com/photos/220453/pexels-photo-220453.jpeg?w=150&h=150&fit=crop'
     },
     {
       name: 'Dona Ana Rosa',
       restaurant: 'Marmita da Dona Ana',
-      location: 'Sé, Centro Histórico',
-      tag: 'Cozinha Brasileira • Flexibilidade',
-      text: 'Meus clientes adoraram o cardápio por QR Code nas mesas e no WhatsApp. Fica rolando compartilhamentos no condomínio aqui do lado e eu não preciso mais fazer listas complicadas de preço no Word. Minhas vendas cresceram 45%!',
-      saving: 'R$ 2.800/mês economizados',
+      location: 'SÃ©, Centro HistÃ³rico',
+      tag: 'Cozinha Brasileira â€¢ Flexibilidade',
+      text: 'Meus clientes adoraram o cardÃ¡pio por QR Code nas mesas e no WhatsApp. Fica rolando compartilhamentos no condomÃ­nio aqui do lado e eu nÃ£o preciso mais fazer listas complicadas de preÃ§o no Word. Minhas vendas cresceram 45%!',
+      saving: 'R$ 2.800/mÃªs de economia/mês (exemplo)',
       image: 'https://images.pexels.com/photos/762020/pexels-photo-762020.jpeg?w=150&h=150&fit=crop'
     },
     {
       name: 'Carlos Pinheiro',
-      restaurant: 'Burger da Praça',
+      restaurant: 'Burger da PraÃ§a',
       location: 'Pinheiros, SP',
-      tag: 'Hamburgueria • Agilidade Interna',
-      text: 'Muito simples e prático de usar. A funcionalidade do QR Code nas mesas tirou o peso sobre a comissão das plataformas. Economizamos muito com a agilidade operacional nos dias de movimento. O cliente pede e o garçom foca na chapa!',
-      saving: 'R$ 3.500/mês economizados',
+      tag: 'Hamburgueria â€¢ Agilidade Interna',
+      text: 'Muito simples e prÃ¡tico de usar. A funcionalidade do QR Code nas mesas tirou o peso sobre a comissÃ£o das plataformas. Economizamos muito com a agilidade operacional nos dias de movimento. O cliente pede e o garÃ§om foca na chapa!',
+      saving: 'R$ 3.500/mÃªs de economia/mês (exemplo)',
       image: 'https://images.pexels.com/photos/1222271/pexels-photo-1222271.jpeg?w=150&h=150&fit=crop'
     },
     {
       name: 'Roberto Hayashi',
       restaurant: 'Sushi Santo Amaro',
       location: 'Santo Amaro, SP',
-      tag: 'Sushi • Sem Taxas Abusivas',
-      text: 'Buscávamos uma solução sem segredos. O sistema de vendas diretas do Meu Ovo eliminou de vez a dependência de plataformas que cobravam taxas abusivas. O pedido chega limpo no nosso WhatsApp e a margem ficou muito mais saudável.',
-      saving: 'R$ 5.100/mês economizados',
+      tag: 'Sushi â€¢ Sem Taxas Abusivas',
+      text: 'BuscÃ¡vamos uma soluÃ§Ã£o sem segredos. O sistema de vendas diretas do Meu Ovo eliminou de vez a dependÃªncia de plataformas que cobravam taxas abusivas. O pedido chega limpo no nosso WhatsApp e a margem ficou muito mais saudÃ¡vel.',
+      saving: 'R$ 5.100/mÃªs de economia/mês (exemplo)',
       image: 'https://images.pexels.com/photos/91227/pexels-photo-91227.jpeg?w=150&h=150&fit=crop'
     }
   ];
@@ -139,15 +139,15 @@ export default function LandingPage() {
   return (
     <div className={`min-h-screen transition-colors ${isDark ? 'bg-black' : 'bg-white'}`}>
       <SEO
-        title="Cardápio Digital Grátis para Restaurantes"
-        description="Aumente suas vendas com cardápio digital por QR Code e delivery sem taxas. Receba pedidos direto no seu WhatsApp. Cadastro gratuito."
+        title="CardÃ¡pio Digital GrÃ¡tis para Restaurantes"
+        description="Aumente suas vendas com cardÃ¡pio digital por QR Code e delivery sem taxas. Receba pedidos direto no seu WhatsApp. Cadastro gratuito."
         url="/"
         type="website"
         faqItems={faqData.map(f => ({ question: f.q, answer: f.a }))}
       />
       <Navbar />
 
-      {/* ─── Hero Section ─── */}
+      {/* â”€â”€â”€ Hero Section â”€â”€â”€ */}
       <section className={`pt-32 lg:pt-48 pb-20 px-4 overflow-hidden relative transition-colors ${
         isDark
           ? 'bg-gradient-to-b from-[#0e0e11] to-black'
@@ -198,7 +198,7 @@ export default function LandingPage() {
                 ))}
               </div>
               <p className={`text-sm font-bold ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-                <span className={isDark ? 'text-white' : 'text-black'}>+{liveRestaurantCount > 0 ? liveRestaurantCount.toLocaleString('pt-BR') : 'Vários'} restaurantes já usam o Meu Ovo</span>
+                <span className={isDark ? 'text-white' : 'text-black'}>+{liveRestaurantCount > 0 ? liveRestaurantCount.toLocaleString('pt-BR') : 'VÃ¡rios'} restaurantes jÃ¡ usam o Meu Ovo</span>
               </p>
             </div>
           </ScrollReveal>
@@ -212,7 +212,7 @@ export default function LandingPage() {
                     <div className="flex items-center gap-2">
                       <OptimizedImage src="https://images.pexels.com/photos/1653877/pexels-photo-1653877.jpeg" alt="Restaurante" width={40} height={40} className="w-10 h-10 rounded-full" />
                       <div>
-                        <div className="text-white text-sm font-bold">Pizzaria do João</div>
+                        <div className="text-white text-sm font-bold">Pizzaria do JoÃ£o</div>
                         <div className="text-green-500 text-[10px] font-black uppercase">{t('restaurant.openNow')}</div>
                       </div>
                     </div>
@@ -221,7 +221,7 @@ export default function LandingPage() {
                     {[
                       { name: 'Pizza Calabresa', price: '49,90', img: 'https://images.pexels.com/photos/2147491/pexels-photo-2147491.jpeg' },
                       { name: 'Burger de Angus', price: '38,00', img: 'https://images.pexels.com/photos/1639557/pexels-photo-1639557.jpeg' },
-                      { name: 'Batata Rústica', price: '22,00', img: 'https://images.pexels.com/photos/1583884/pexels-photo-1583884.jpeg' }
+                      { name: 'Batata RÃºstica', price: '22,00', img: 'https://images.pexels.com/photos/1583884/pexels-photo-1583884.jpeg' }
                     ].map((item, i) => (
                       <div key={i} className="bg-[#1a1a1a] p-3 rounded-2xl flex gap-3 border border-white/5">
                         <OptimizedImage src={item.img} alt={item.name} width={80} height={80} className="w-20 h-20 rounded-xl" />
@@ -248,22 +248,22 @@ export default function LandingPage() {
             </div>
           </ScrollReveal>
 
-          {/* Mobile Hero Visual — phone mockup */}
+          {/* Mobile Hero Visual â€” phone mockup */}
           <ScrollReveal direction="up" delay={150} className="lg:hidden flex justify-center mt-4">
             <div className="relative w-[220px] bg-[#1a1a1a] rounded-[2.5rem] p-3 shadow-2xl border-2 border-gray-800/50">
               <div className="bg-[#111111] rounded-[2rem] overflow-hidden flex flex-col border border-white/5">
                 <div className="p-4 pb-2 flex items-center gap-2">
                   <div className="w-7 h-7 rounded-full bg-gray-700 flex items-center justify-center text-[7px] text-white font-bold">PJ</div>
                   <div>
-                    <div className="text-white text-[9px] font-bold">Pizzaria do João</div>
+                    <div className="text-white text-[9px] font-bold">Pizzaria do JoÃ£o</div>
                     <div className="text-green-500 text-[7px] font-black uppercase">{t('restaurant.openNow')}</div>
                   </div>
                 </div>
                 <div className="px-3 pb-3 space-y-2">
                   {[
-                    { name: 'Pizza Calabresa', price: 'R$ 49,90', emoji: '🍕' },
-                    { name: 'Burger de Angus', price: 'R$ 38,00', emoji: '🍔' },
-                    { name: 'Batata Rústica', price: 'R$ 22,00', emoji: '🍟' }
+                    { name: 'Pizza Calabresa', price: 'R$ 49,90', emoji: 'ðŸ•' },
+                    { name: 'Burger de Angus', price: 'R$ 38,00', emoji: 'ðŸ”' },
+                    { name: 'Batata RÃºstica', price: 'R$ 22,00', emoji: 'ðŸŸ' }
                   ].map((item, i) => (
                     <div key={i} className="bg-[#1a1a1a] p-2 rounded-xl flex items-center gap-2 border border-white/5">
                       <div className="w-9 h-9 rounded-lg bg-gray-800 flex items-center justify-center text-xs">{item.emoji}</div>
@@ -284,31 +284,31 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ─── Ticker ─── */}
+      {/* â”€â”€â”€ Ticker â”€â”€â”€ */}
       <div className="bg-[#FFC928] py-3 overflow-hidden whitespace-nowrap border-y-4 border-black">
         <div className="inline-block animate-marquee-slow">
           {[1, 2, 3, 4, 5].map(i => (
             <span key={i} className="text-black font-black text-lg lg:text-xl mx-10 uppercase italic tracking-tighter">
-              ZERO COMISSÃO • PEDIDO DIRETO • CARDÁPIO DIGITAL • QR CODE • DELIVERY PRÓPRIO •
+              ZERO COMISSÃƒO â€¢ PEDIDO DIRETO â€¢ CARDÃPIO DIGITAL â€¢ QR CODE â€¢ DELIVERY PRÃ“PRIO â€¢
             </span>
           ))}
         </div>
         <div className="inline-block animate-marquee-slow">
           {[1, 2, 3, 4, 5].map(i => (
             <span key={i} className="text-black font-black text-lg lg:text-xl mx-10 uppercase italic tracking-tighter">
-              ZERO COMISSÃO • PEDIDO DIRETO • CARDÁPIO DIGITAL • QR CODE • DELIVERY PRÓPRIO •
+              ZERO COMISSÃƒO â€¢ PEDIDO DIRETO â€¢ CARDÃPIO DIGITAL â€¢ QR CODE â€¢ DELIVERY PRÃ“PRIO â€¢
             </span>
           ))}
         </div>
       </div>
 
-      {/* ─── Stats Bar ─── */}
+      {/* â”€â”€â”€ Stats Bar â”€â”€â”€ */}
       <section className={`py-16 border-y transition-colors ${isDark ? 'bg-black border-white/5' : 'bg-white border-gray-200'}`}>
         <div className="max-w-7xl mx-auto px-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 md:gap-4">
             {[
-              { value: liveRestaurantCount > 0 ? `+${liveRestaurantCount.toLocaleString('pt-BR')}` : 'Vários', label: 'restaurantes ativos' },
-              { value: '0%', label: 'comissão por pedido' },
+              { value: liveRestaurantCount > 0 ? `+${liveRestaurantCount.toLocaleString('pt-BR')}` : 'VÃ¡rios', label: 'restaurantes ativos' },
+              { value: '0%', label: 'comissÃ£o por pedido' },
               { value: '<10', label: 'minutos para cadastrar' },
             ].map((stat, i) => (
               <ScrollReveal key={i} direction="up" delay={i * 80}>
@@ -322,7 +322,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ─── Features (4 cards) ─── */}
+      {/* â”€â”€â”€ Features (4 cards) â”€â”€â”€ */}
       <section className={`py-24 transition-colors ${isDark ? 'bg-black' : 'bg-white'}`}>
         <div className="max-w-7xl mx-auto px-4">
           <ScrollReveal direction="up" delay={0}>
@@ -338,16 +338,16 @@ export default function LandingPage() {
           <div className="mt-16 space-y-6">
             <ScrollReveal direction="up" delay={0}>
               <div className={`p-8 lg:p-10 rounded-[2rem] text-left transition-all cursor-default ${isDark ? 'bg-[#111] border border-white/5' : 'bg-white border border-gray-100 shadow-sm'}`}>
-                <div className={`text-[10px] font-black uppercase tracking-[0.2em] mb-3 ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>01 / Comissão</div>
+                <div className={`text-[10px] font-black uppercase tracking-[0.2em] mb-3 ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>01 / ComissÃ£o</div>
                 <h3 className={`text-2xl md:text-3xl font-display font-black mb-3 transition-colors ${isDark ? 'text-white' : 'text-[#111]'}`}>100% Gratuito</h3>
                 <p className={`text-sm font-medium leading-relaxed max-w-2xl ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                  Sem mensalidade, sem taxa de setup e sem comissão por pedido. O dinheiro fica no seu bolso.
+                  Sem mensalidade, sem taxa de setup e sem comissÃ£o por pedido. O dinheiro fica no seu bolso.
                 </p>
               </div>
             </ScrollReveal>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               {[
-                { num: '02', title: 'Link próprio', desc: 'Compartilhe seu cardápio pelo WhatsApp e Instagram em segundos.' },
+                { num: '02', title: 'Link prÃ³prio', desc: 'Compartilhe seu cardÃ¡pio pelo WhatsApp e Instagram em segundos.' },
                 { num: '03', title: t('landing.qrCodeTitle'), desc: t('landing.qrCodeDesc') },
               ].map((feat, i) => (
                 <ScrollReveal key={i} direction="up" delay={(i + 1) * 80}>
@@ -366,12 +366,12 @@ export default function LandingPage() {
                     <div className="text-[10px] font-black uppercase tracking-[0.2em] text-[#FFC928] mb-3">04 / Etiquetas</div>
                     <h3 className={`text-xl font-display font-black mb-2 transition-colors ${isDark ? 'text-white' : 'text-[#111]'}`}>Etiquetas Inteligentes</h3>
                     <p className={`text-sm font-medium leading-relaxed max-w-lg ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                      Validade, alérgenos e lote — etiquetas automáticas para seus produtos.
+                      Validade, alÃ©rgenos e lote â€” etiquetas automÃ¡ticas para seus produtos.
                     </p>
                   </div>
                   <div className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-widest shrink-0 ${isDark ? 'bg-white/5 text-white' : 'bg-white text-[#111]'}`}>
                     <Sticker size={14} className="text-[#FFC928]" />
-                    Incluído
+                    IncluÃ­do
                   </div>
                 </div>
               </div>
@@ -380,13 +380,13 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ─── Mais Funcionalidades (12 cards) ─── */}
+      {/* â”€â”€â”€ Mais Funcionalidades (12 cards) â”€â”€â”€ */}
       <section className={`py-24 transition-colors ${isDark ? 'bg-black' : 'bg-white'}`}>
         <div className="max-w-7xl mx-auto px-4">
           <ScrollReveal direction="up" delay={0}>
             <SectionHeader
               subtitle="E muito mais"
-              title="Recursos avançados"
+              title="Recursos avanÃ§ados"
               subtitleClass="text-[#FFC928]"
               titleClass={isDark ? 'text-white' : 'text-[#111]'}
             />
@@ -394,18 +394,18 @@ export default function LandingPage() {
 
           <div className="mt-16 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[
-              { icon: <Package size={28} />, title: 'Controle de Estoque', desc: 'Baixa automática a cada pedido aceito, com alerta de vencimento.', dark: false },
-              { icon: <ClipboardList size={28} />, title: 'Ficha Técnica', desc: 'Custo e margem de cada prato antes de publicar.', dark: false },
-              { icon: <Gift size={28} />, title: 'Fidelidade & Cashback', desc: 'Crédito a cada pedido. Cliente que volta, sem intermediário.', dark: true },
-              { icon: <Ticket size={28} />, title: 'Cupons de Desconto', desc: 'Cupons com limite de uso, validade e valor mínimo.', dark: true },
+              { icon: <Package size={28} />, title: 'Controle de Estoque', desc: 'Baixa automÃ¡tica a cada pedido aceito, com alerta de vencimento.', dark: false },
+              { icon: <ClipboardList size={28} />, title: 'Ficha TÃ©cnica', desc: 'Custo e margem de cada prato antes de publicar.', dark: false },
+              { icon: <Gift size={28} />, title: 'Fidelidade & Cashback', desc: 'CrÃ©dito a cada pedido. Cliente que volta, sem intermediÃ¡rio.', dark: true },
+              { icon: <Ticket size={28} />, title: 'Cupons de Desconto', desc: 'Cupons com limite de uso, validade e valor mÃ­nimo.', dark: true },
               { icon: <Flame size={28} />, title: 'Flash Deals', desc: 'Ofertas por tempo limitado para girar o movimento.', dark: false },
-              { icon: <BarChart2 size={28} />, title: 'Relatórios & Financeiro', desc: 'Faturamento, ticket médio e performance. Exporte em PDF.', dark: false },
-              { icon: <Bell size={28} />, title: 'Modo Garçom', desc: 'Garçom registra o pedido da mesa sem app extra.', dark: true },
+              { icon: <BarChart2 size={28} />, title: 'RelatÃ³rios & Financeiro', desc: 'Faturamento, ticket mÃ©dio e performance. Exporte em PDF.', dark: false },
+              { icon: <Bell size={28} />, title: 'Modo GarÃ§om', desc: 'GarÃ§om registra o pedido da mesa sem app extra.', dark: true },
               { icon: <ChefHat size={28} />, title: 'Modo Cozinha', desc: 'Pedidos em tempo real com alerta de atraso.', dark: false },
               { icon: <Wallet size={28} />, title: 'Fluxo de Caixa', desc: 'Abertura, sangria e fechamento sem planilha.', dark: true },
-              { icon: <FileText size={28} />, title: 'Auditoria Fiscal (SEFAZ)', desc: 'Valida a NF-e antes do envio à SEFAZ.', dark: false },
-              { icon: <MessageSquare size={28} />, title: 'WhatsApp AI', desc: 'Atendimento automático no WhatsApp com IA.', dark: true },
-              { icon: <Smartphone size={28} />, title: 'PWA Instalável', desc: 'App instalável sem loja. Push e tela cheia.', dark: false },
+              { icon: <FileText size={28} />, title: 'Auditoria Fiscal (SEFAZ)', desc: 'Valida a NF-e antes do envio Ã  SEFAZ.', dark: false },
+              { icon: <MessageSquare size={28} />, title: 'WhatsApp AI', desc: 'Atendimento automÃ¡tico no WhatsApp com IA.', dark: true },
+              { icon: <Smartphone size={28} />, title: 'PWA InstalÃ¡vel', desc: 'App instalÃ¡vel sem loja. Push e tela cheia.', dark: false },
             ].map((feat, i) => (
               <ScrollReveal key={i} direction="up" delay={i * 50}>
                 <div className={`${feat.dark ? (isDark ? 'bg-[#111] border-white/5' : 'bg-[#111] border-white/10') : (isDark ? 'bg-[#111] border-white/5' : 'bg-white border-gray-100')} rounded-3xl p-8 border shadow-lg shadow-black/5 hover:border-[#FFC928]/30 transition-all group h-full`}>
@@ -421,24 +421,24 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ─── Reversal: Restaurante avalia o cliente ─── */}
+      {/* â”€â”€â”€ Reversal: Restaurante avalia o cliente â”€â”€â”€ */}
       <section className={`py-0 transition-colors ${isDark ? 'bg-black' : 'bg-white'}`}>
         <div className={`transition-colors ${isDark ? 'bg-[#0a0a0a]' : 'bg-[#F5F5F5]'}`}>
           <div className="max-w-7xl mx-auto px-4 py-20 md:py-28">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
               <ScrollReveal direction="left" delay={0}>
                 <div>
-                  <div className={`text-[10px] font-black uppercase tracking-[0.2em] mb-5 ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>O equilíbrio mudou</div>
+                  <div className={`text-[10px] font-black uppercase tracking-[0.2em] mb-5 ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>O equilÃ­brio mudou</div>
                   <h2 className={`text-4xl md:text-5xl lg:text-6xl font-display font-black leading-[1.05] mb-6 transition-colors ${isDark ? 'text-white' : 'text-[#111]'}`}>
                     Cansado de ser<br />escravo da <span className="text-[#FFC928]">nota</span>?
                   </h2>
                   <p className={`text-base md:text-lg font-medium leading-relaxed max-w-xl transition-colors ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                    Aqui o restaurante avalia o cliente, não o contrário. Você vê a reputação de quem pede e decide se aceita. Sem comissão, sem refém de avaliação pública, sem algoritmo que te suga.
+                    Aqui o restaurante avalia o cliente, nÃ£o o contrÃ¡rio. VocÃª vÃª a reputaÃ§Ã£o de quem pede e decide se aceita. Sem comissÃ£o, sem refÃ©m de avaliaÃ§Ã£o pÃºblica, sem algoritmo que te suga.
                   </p>
                   <div className="mt-8 overflow-hidden rounded-[2rem] shadow-xl shadow-black/10">
                     <img
                       src="/images/chef-cozinha.jpg"
-                      alt="Chef finalizando um prato na cozinha com o cardápio MEU OVO aberto no tablet"
+                      alt="Chef finalizando um prato na cozinha com o cardÃ¡pio MEU OVO aberto no tablet"
                       loading="lazy"
                       className="w-full h-64 md:h-80 object-cover hover:scale-[1.02] transition-transform duration-700"
                     />
@@ -453,7 +453,7 @@ export default function LandingPage() {
                       <span className={`text-[10px] font-black uppercase tracking-[0.2em] ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>Nos grandes apps</span>
                     </div>
                     <p className={`text-sm font-medium leading-relaxed ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
-                      Qualquer cliente dá nota. Um atraso ou reclamação injusta e o restaurante cai no algoritmo.
+                      Qualquer cliente dÃ¡ nota. Um atraso ou reclamaÃ§Ã£o injusta e o restaurante cai no algoritmo.
                     </p>
                   </div>
                   <div className={`p-6 md:p-8 rounded-[1.5rem] border-l-4 border-[#FFC928] transition-colors ${isDark ? 'bg-[#FFC928]/[0.04] border border-[#FFC928]/10' : 'bg-[#FFF8E1] border border-[#FFC928]/10'}`}>
@@ -462,7 +462,7 @@ export default function LandingPage() {
                       <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#FFC928]">No Meu Ovo</span>
                     </div>
                     <p className={`text-sm font-medium leading-relaxed ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
-                      Você vê a reputação do cliente antes de aceitar e decide pelas suas regras.
+                      VocÃª vÃª a reputaÃ§Ã£o do cliente antes de aceitar e decide pelas suas regras.
                     </p>
                   </div>
                 </div>
@@ -472,14 +472,14 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ─── Comparison: Meu Ovo vs Plataformas ─── */}
+      {/* â”€â”€â”€ Comparison: Meu Ovo vs Plataformas â”€â”€â”€ */}
       <section className={`py-24 transition-colors ${isDark ? 'bg-black' : 'bg-white'}`}>
         <div className="max-w-5xl mx-auto px-4">
           <ScrollReveal direction="up" delay={0}>
             <SectionHeader
-              subtitle="A comparação que importa"
+              subtitle="A comparaÃ§Ã£o que importa"
               title="Meu Ovo vs. Grandes Plataformas"
-              description="Veja a diferença na sua margem de lucro"
+              description="Veja a diferenÃ§a na sua margem de lucro"
               subtitleClass="text-[#FFC928]"
               titleClass={isDark ? 'text-white' : 'text-[#111]'}
             />
@@ -492,7 +492,7 @@ export default function LandingPage() {
                 <div className={`p-6 md:p-8 ${isDark ? 'bg-[#0a0a0a]' : 'bg-gray-50'}`} />
                 <div className={`p-6 md:p-8 text-center border-x transition-colors ${isDark ? 'bg-[#FFC928]/10 border-white/5' : 'bg-[#FFF8E1] border-amber-100'}`}>
                   <div className="text-xs font-black uppercase tracking-widest text-[#FFC928] mb-1">Meu Ovo</div>
-                  <div className={`text-[10px] font-bold uppercase ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Cardápio Digital Próprio</div>
+                  <div className={`text-[10px] font-bold uppercase ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>CardÃ¡pio Digital PrÃ³prio</div>
                 </div>
                 <div className={`p-6 md:p-8 text-center transition-colors ${isDark ? 'bg-white/5' : 'bg-gray-100'}`}>
                   <div className={`text-xs font-black uppercase tracking-widest mb-1 ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>Grandes Apps</div>
@@ -502,13 +502,13 @@ export default function LandingPage() {
 
               {/* Rows */}
               {[
-                { feature: 'Comissão por pedido', meuOvo: '0%', competitor: '12–27%+', highlight: true },
-                { feature: 'Mensalidade', meuOvo: 'Grátis', competitor: 'Variável', highlight: false },
+                { feature: 'ComissÃ£o por pedido', meuOvo: '0%', competitor: '12â€“27%+', highlight: true },
+                { feature: 'Mensalidade', meuOvo: 'GrÃ¡tis', competitor: 'VariÃ¡vel', highlight: false },
                 { feature: 'Pedido chega no WhatsApp', meuOvo: true, competitor: false, highlight: false },
-                { feature: 'Cliente é do restaurante', meuOvo: true, competitor: false, highlight: true },
+                { feature: 'Cliente Ã© do restaurante', meuOvo: true, competitor: false, highlight: true },
                 { feature: 'Restaurante avalia o cliente', meuOvo: true, competitor: false, highlight: true },
                 { feature: 'QR Code para mesa', meuOvo: true, competitor: false, highlight: false },
-                { feature: 'Doação no checkout', meuOvo: true, competitor: false, highlight: false },
+                { feature: 'DoaÃ§Ã£o no checkout', meuOvo: true, competitor: false, highlight: false },
               ].map((row, i) => (
                 <div key={i} className={`grid grid-cols-3 gap-0 border-t transition-colors ${isDark ? 'border-white/5' : 'border-gray-100'} ${row.highlight ? (isDark ? 'bg-[#FFC928]/[0.03]' : 'bg-[#FFF8E1]/50') : ''}`}>
                   <div className={`p-4 md:p-5 flex items-center text-xs md:text-sm font-bold ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>{row.feature}</div>
@@ -533,7 +533,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ─── How it Works ─── */}
+      {/* â”€â”€â”€ How it Works â”€â”€â”€ */}
       <section className={`py-24 transition-colors ${isDark ? 'bg-[#0a0a0a]' : 'bg-[#F5F5F5]'}`}>
         <div className="max-w-7xl mx-auto px-4 text-center">
           <h2 className={`text-3xl md:text-5xl font-display font-black mb-4 transition-colors ${isDark ? 'text-white' : 'text-[#111]'}`}>{t('landing.howItWorksTitle')}</h2>
@@ -573,7 +573,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ─── Ovos de Ouro ─── */}
+      {/* â”€â”€â”€ Ovos de Ouro â”€â”€â”€ */}
       <section className={`py-20 border-y transition-colors ${isDark ? 'bg-zinc-950/40 border-white/5' : 'bg-amber-50/40 border-amber-100'}`}>
         <div className="max-w-7xl mx-auto px-6">
           <ScrollReveal direction="up" delay={0}>
@@ -581,13 +581,13 @@ export default function LandingPage() {
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-center">
                 <div className="lg:col-span-2 space-y-4">
                   <div className="text-[10px] font-black uppercase tracking-[0.2em] text-[#FFC928]">
-                    Competição Anual
+                    CompetiÃ§Ã£o Anual
                   </div>
                   <h2 className="text-2xl md:text-4xl font-display font-black leading-none">
-                    Prêmio Ovos de Ouro
+                    PrÃªmio Ovos de Ouro
                   </h2>
                   <p className="text-gray-400 font-medium text-sm max-w-xl leading-relaxed">
-                    Buscamos os melhores sabores do Brasil com integridade total. As avaliações acumuladas do campeonato são sigilosas e privadas. Apenas os 3 melhores de cada ano são revelados.
+                    Buscamos os melhores sabores do Brasil com integridade total. As avaliaÃ§Ãµes acumuladas do campeonato sÃ£o sigilosas e privadas. Apenas os 3 melhores de cada ano sÃ£o revelados.
                   </p>
                 </div>
                 <div className="flex flex-col sm:flex-row lg:flex-col gap-3 justify-end">
@@ -605,19 +605,19 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ─── Testimonials ─── */}
+      {/* â”€â”€â”€ Testimonials â”€â”€â”€ */}
       <section className={`py-24 transition-colors overflow-hidden ${isDark ? 'bg-black' : 'bg-white'}`}>
         <div className="max-w-5xl mx-auto px-6">
           <ScrollReveal direction="up" delay={0}>
             <SectionHeader
               subtitle="Quem usa, comprova"
-              title="Histórias de Sucesso"
-              description="Relatos de restaurantes parceiros que assumiram as rédeas do próprio delivery"
+              title="HistÃ³rias de Sucesso"
+              description="Relatos de restaurantes parceiros que assumiram as rÃ©deas do prÃ³prio delivery"
               subtitleClass="text-[#FFC928]"
               titleClass={isDark ? 'text-white' : 'text-[#111]'}
             />
             <p className={`mt-3 text-center text-[11px] font-bold uppercase tracking-wide ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
-              Depoimentos ilustrativos. Valores de economia são estimativas da proposta de valor e variam por estabelecimento.
+              Depoimentos ilustrativos. Valores de economia sÃ£o estimativas da proposta de valor e variam por estabelecimento.
             </p>
           </ScrollReveal>
 
@@ -656,7 +656,7 @@ export default function LandingPage() {
                       {testimonials[currentTestimonial].name}
                     </h4>
                     <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wide">
-                      {testimonials[currentTestimonial].restaurant} — <span className="text-[#FFC928]">{testimonials[currentTestimonial].location}</span>
+                      {testimonials[currentTestimonial].restaurant} â€” <span className="text-[#FFC928]">{testimonials[currentTestimonial].location}</span>
                     </p>
                   </div>
                 </div>
@@ -672,10 +672,11 @@ export default function LandingPage() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <div className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Resultado na conta</div>
+                    <div className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">SimulaÃ§Ã£o (exemplo)</div>
                     <div className="text-xs sm:text-sm font-black text-emerald-500 uppercase tracking-tight">
                       {testimonials[currentTestimonial].saving}
                     </div>
+                    <div className="text-[9px] text-gray-500 font-medium">* estimativa ilustrativa, nÃ£o depoimento real</div>
                   </div>
                 </div>
               </motion.div>
@@ -706,7 +707,7 @@ export default function LandingPage() {
               <button
                 onClick={handleNext}
                 className={`p-3 rounded-xl border transition-colors ${isDark ? 'border-white/5 text-white hover:bg-white/5' : 'border-gray-200 text-[#111] hover:bg-gray-100'}`}
-                aria-label="Próximo depoimento"
+                aria-label="PrÃ³ximo depoimento"
               >
                 <ChevronRight size={18} />
               </button>
@@ -715,13 +716,13 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ─── FAQ ─── */}
+      {/* â”€â”€â”€ FAQ â”€â”€â”€ */}
       <section className={`py-24 transition-colors ${isDark ? 'bg-[#0a0a0a]' : 'bg-[#F5F5F5]'}`}>
         <div className="max-w-3xl mx-auto px-4">
           <ScrollReveal direction="up" delay={0}>
             <SectionHeader
               subtitle="Perguntas Frequentes"
-              title="Tire suas dúvidas"
+              title="Tire suas dÃºvidas"
               subtitleClass="text-[#FFC928]"
               titleClass={isDark ? 'text-white' : 'text-[#111]'}
             />
@@ -769,13 +770,13 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* ─── Final CTA ─── */}
+      {/* â”€â”€â”€ Final CTA â”€â”€â”€ */}
       <section className={`py-24 transition-colors ${isDark ? 'bg-[#0a0a0a]' : 'bg-[#111]'}`}>
         <div className="max-w-4xl mx-auto px-4 text-center">
           <ScrollReveal direction="up" delay={0}>
             <h2 className="text-3xl md:text-6xl font-display font-black text-white mb-4">
-              O cliente é seu.<br />
-              <span className="text-[#FFC928]">O pedido também.</span>
+              O cliente Ã© seu.<br />
+              <span className="text-[#FFC928]">O pedido tambÃ©m.</span>
             </h2>
             <p className="text-gray-400 text-base lg:text-lg mb-10 font-display font-semibold tracking-tight">
               Zero taxa. Mais margem. Comece hoje.
@@ -785,7 +786,7 @@ export default function LandingPage() {
                 to="/cadastro"
                 className="w-full sm:w-auto bg-[#FFC928] text-[#111] font-display font-black px-10 py-5 rounded-2xl text-lg hover:bg-[#e6b520] transition-all hover:scale-105 active:scale-95 shadow-2xl shadow-[#FFC928]/20 flex items-center justify-center gap-3"
               >
-                Criar meu cardápio grátis <ArrowRight size={20} />
+                Criar meu cardÃ¡pio grÃ¡tis <ArrowRight size={20} />
               </Link>
               <Link
                 to="/busca"
@@ -795,7 +796,7 @@ export default function LandingPage() {
               </Link>
             </div>
             <p className="text-[10px] text-gray-500 mt-6 font-bold uppercase tracking-widest">
-              Cadastro em menos de 10 minutos • Sem cartão de crédito
+              Cadastro em menos de 10 minutos â€¢ Sem cartÃ£o de crÃ©dito
             </p>
           </ScrollReveal>
         </div>
