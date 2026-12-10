@@ -369,11 +369,13 @@ app.use(helmet({
     directives: {
       defaultSrc: ["'self'"],
       scriptSrc: ["'self'", "https://www.gstatic.com", "https://www.googleapis.com", "https://js.sentry-cdn.com"],
+      scriptSrcAttr: ["'none'"],
       workerSrc: ["'self'", "blob:"],
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
       fontSrc: ["'self'", "https://fonts.gstatic.com"],
       imgSrc: ["'self'", "data:", "blob:", "https:"],
       connectSrc: ["'self'", "blob:", "https://*.googleapis.com", "https://*.firebaseio.com", "wss://*.firebaseio.com", "https://sentry.io", "https://*.sentry.io"],
+      objectSrc: ["'none'"],
       frameAncestors: ["'none'"],
       baseUri: ["'self'"],
       formAction: ["'self'"]
@@ -1035,7 +1037,7 @@ app.post("/api/whatsapp/webhook", async (req, res) => {
       return res.status(500).json({ success: false, message: "Server not configured" });
     }
     const authHeader = req.headers["x-webhook-secret"] || req.headers["x-hub-signature-256"] || "";
-    if (authHeader !== webhookSecret) {
+    if (!authHeader || !safeEqual(authHeader, webhookSecret)) {
       return res.status(401).json({ success: false, message: "Unauthorized" });
     }
     const db = adminDb();

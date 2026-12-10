@@ -1,4 +1,4 @@
-import express from "express";
+﻿import express from "express";
 import path from "path";
 import { createServer as createViteServer } from "vite";
 import { timingSafeEqual } from "crypto";
@@ -33,10 +33,10 @@ if (serviceAccountKey) {
     console.warn('Failed to initialize Firebase Admin SDK:', e);
   }
 } else {
-  console.log('FIREBASE_SERVICE_ACCOUNT_KEY not set — push notifications disabled');
+  console.log('FIREBASE_SERVICE_ACCOUNT_KEY not set â€” push notifications disabled');
 }
 
-// ─── Env Validation ─────────────────────────────────────
+// â”€â”€â”€ Env Validation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const requiredEnv = ['GEMINI_API_KEY', 'APP_URL'];
 const optionalEnv = ['API_SECRET_KEY', 'WEBHOOK_SECRET', 'FIREBASE_SERVICE_ACCOUNT_KEY', 'VITE_PLATFORM_PIX_KEY', 'VITE_SENTRY_DSN'];
 const missingRequired = requiredEnv.filter(v => !process.env[v]);
@@ -59,14 +59,16 @@ async function startServer() {
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
-        // Sem 'unsafe-inline' em script-src: não há <script> inline; 'script-src-attr none' bloqueia handlers inline.
+        // Sem 'unsafe-inline' em script-src: nÃ£o hÃ¡ <script> inline; 'script-src-attr none' bloqueia handlers inline.
         scriptSrc: ["'self'", "https://www.gstatic.com", "https://www.googleapis.com", "https://js.sentry-cdn.com"],
+        scriptSrcAttr: ["'none'"],
         // workerSrc: libera workers do Sentry (blob:) e service workers sem cair em script-src.
         workerSrc: ["'self'", "blob:"],
         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
         fontSrc: ["'self'", "https://fonts.gstatic.com"],
         imgSrc: ["'self'", "data:", "blob:", "https:"],
         connectSrc: ["'self'", "blob:", "https://*.googleapis.com", "https://*.firebaseio.com", "wss://*.firebaseio.com", "https://sentry.io", "https://*.sentry.io"],
+        objectSrc: ["'none'"],
         frameAncestors: ["'none'"],
         baseUri: ["'self'"],
         formAction: ["'self'"],
@@ -111,7 +113,7 @@ async function startServer() {
   app.use('/api', rateLimit(30, 60000));
 
   // API key authentication for AI/costly endpoints
-  // Comparação em tempo constante + chave dedicada (não reutiliza GEMINI_API_KEY).
+  // ComparaÃ§Ã£o em tempo constante + chave dedicada (nÃ£o reutiliza GEMINI_API_KEY).
   function safeEqual(a: string, b: string): boolean {
     const bufA = Buffer.from(a);
     const bufB = Buffer.from(b);
@@ -137,7 +139,7 @@ async function startServer() {
     if (!token) {
       return res.status(401).json({ error: 'Authentication required' });
     }
-    // Não faz downgrade silencioso para API key: sem Firebase Admin não há como verificar o token.
+    // NÃ£o faz downgrade silencioso para API key: sem Firebase Admin nÃ£o hÃ¡ como verificar o token.
     if (!firebaseAdminInitialized) {
       return res.status(503).json({ error: 'Service unavailable: authentication not configured' });
     }
@@ -163,7 +165,7 @@ async function startServer() {
 
   // API Routes
   app.get("/api/health", (req, res) => {
-    // Não expor quais variáveis de ambiente/secrets estão configuradas.
+    // NÃ£o expor quais variÃ¡veis de ambiente/secrets estÃ£o configuradas.
     res.json({
       status: 'ok',
       timestamp: new Date().toISOString(),
@@ -267,11 +269,11 @@ async function startServer() {
       return res.status(400).json({ error: "cuisine and restaurantName are required" });
     }
     try {
-      const prompt = `Você é um especialista em gastronomia e consultor de restaurantes. Gere um cardápio digital profissional para um restaurante de culinária "${cuisine}" chamado "${restaurantName}"${slogan ? ` com o slogan "${slogan}"` : ''}.
-O cardápio deve conter 3 a 4 categorias lógicas (ex: Entradas, Pratos Principais, Bebidas, Sobremesas).
+      const prompt = `VocÃª Ã© um especialista em gastronomia e consultor de restaurantes. Gere um cardÃ¡pio digital profissional para um restaurante de culinÃ¡ria "${cuisine}" chamado "${restaurantName}"${slogan ? ` com o slogan "${slogan}"` : ''}.
+O cardÃ¡pio deve conter 3 a 4 categorias lÃ³gicas (ex: Entradas, Pratos Principais, Bebidas, Sobremesas).
 Cada categoria deve ter de 3 a 5 produtos realistas e atraentes.
-As descrições devem ser curtas e vender bem o prato.
-Os preços devem ser em Reais (BRL), condizentes com o tipo de culinária.
+As descriÃ§Ãµes devem ser curtas e vender bem o prato.
+Os preÃ§os devem ser em Reais (BRL), condizentes com o tipo de culinÃ¡ria.
 O tempo de preparo deve ser em minutos.
 
 Retorne o resultado estritamente no formato JSON fornecido no esquema.`;
@@ -331,16 +333,16 @@ Retorne o resultado estritamente no formato JSON fornecido no esquema.`;
       return res.status(400).json({ error: "categoryName is required" });
     }
     try {
-      const systemInstruction = `Você é um chef de cozinha profissional e criativo. Gere um novo produto inovador e realista para a categoria de cardápio "${categoryName}" de um estabelecimento gourmet.
-${userPrompt ? `O usuário sugeriu como base: "${userPrompt}"` : 'Crie um prato especial delicioso, premium e popular que se destaque no cardápio.'}
-O preço deve ser um valor numérico realista em Reais (BRL), sem o símbolo R$, exemplo: 35.90.
-O tempo de preparo deve ser um número inteiro em minutos correspondente à preparação realista do item, exemplo: 15.
-A descrição deve ser muito apetitosa, curta e atraente para o cliente final.
-Selecione ou crie também uma URL de imagem pública real (Unsplash ou Pexels) condizente com este prato específico e categoria. Ex: Se for uma sobremesa, que seja uma foto de sobremesa do Unsplash.`;
+      const systemInstruction = `VocÃª Ã© um chef de cozinha profissional e criativo. Gere um novo produto inovador e realista para a categoria de cardÃ¡pio "${categoryName}" de um estabelecimento gourmet.
+${userPrompt ? `O usuÃ¡rio sugeriu como base: "${userPrompt}"` : 'Crie um prato especial delicioso, premium e popular que se destaque no cardÃ¡pio.'}
+O preÃ§o deve ser um valor numÃ©rico realista em Reais (BRL), sem o sÃ­mbolo R$, exemplo: 35.90.
+O tempo de preparo deve ser um nÃºmero inteiro em minutos correspondente Ã  preparaÃ§Ã£o realista do item, exemplo: 15.
+A descriÃ§Ã£o deve ser muito apetitosa, curta e atraente para o cliente final.
+Selecione ou crie tambÃ©m uma URL de imagem pÃºblica real (Unsplash ou Pexels) condizente com este prato especÃ­fico e categoria. Ex: Se for uma sobremesa, que seja uma foto de sobremesa do Unsplash.`;
 
       const response = await ai.models.generateContent({
         model: "gemini-3.1-flash-lite",
-        contents: "Gere um prato/produto para o cardápio.",
+        contents: "Gere um prato/produto para o cardÃ¡pio.",
         config: {
           systemInstruction,
           responseMimeType: "application/json",
@@ -380,7 +382,7 @@ Selecione ou crie também uma URL de imagem pública real (Unsplash ou Pexels) c
       // Using Gemini with URL context is the best approach here as per SKILL.md
       const response = await ai.models.generateContent({
         model: "gemini-3.1-flash-lite",
-        contents: "Resuma as 3 últimas notícias de cada um destes sites para um blog de foodservice. Foque no que é relevante para donos de restaurantes. Extraia títulos, um breve resumo, links (estimados se não puder ler) e tente descrever uma imagem que acompanharia a notícia.\n\nSites:\n1. https://sp.abrasel.com.br/noticias/\n2. https://anrbrasil.org.br/noticias/\n3. https://mercadoeconsumo.com.br/category/foodservice/",
+        contents: "Resuma as 3 Ãºltimas notÃ­cias de cada um destes sites para um blog de foodservice. Foque no que Ã© relevante para donos de restaurantes. Extraia tÃ­tulos, um breve resumo, links (estimados se nÃ£o puder ler) e tente descrever uma imagem que acompanharia a notÃ­cia.\n\nSites:\n1. https://sp.abrasel.com.br/noticias/\n2. https://anrbrasil.org.br/noticias/\n3. https://mercadoeconsumo.com.br/category/foodservice/",
         config: {
           tools: [{ urlContext: {} }],
           responseMimeType: "application/json",
@@ -426,9 +428,9 @@ Selecione ou crie também uma URL de imagem pública real (Unsplash ou Pexels) c
     try {
       const response = await ai.models.generateContent({
         model: "gemini-3.1-flash-lite",
-        contents: `Gere um conteúdo de boas-vindas para o newsletter do 'Meu Ovo' para o email ${email}. 
+        contents: `Gere um conteÃºdo de boas-vindas para o newsletter do 'Meu Ovo' para o email ${email}. 
         O tom deve ser empreendedor, direto e parceiro. 
-        Inclua um resumo rápido de uma notícia quente do setor de restaurantes (Abrasel ou ANR).`
+        Inclua um resumo rÃ¡pido de uma notÃ­cia quente do setor de restaurantes (Abrasel ou ANR).`
       });
 
       res.json({ 
@@ -443,7 +445,7 @@ Selecione ou crie também uma URL de imagem pública real (Unsplash ou Pexels) c
   });
 
   /**
-   * LGPD — Export user data (access/portability rights)
+   * LGPD â€” Export user data (access/portability rights)
    */
   app.get("/api/account/export", requireAuth, async (req, res) => {
     if (!firebaseAdminInitialized) {
@@ -483,7 +485,7 @@ Selecione ou crie também uma URL de imagem pública real (Unsplash ou Pexels) c
   });
 
   /**
-   * LGPD — Delete account data (erasure right). Requires fresh ID token.
+   * LGPD â€” Delete account data (erasure right). Requires fresh ID token.
    */
   app.delete("/api/account/data", requireAuth, async (req, res) => {
     if (!firebaseAdminInitialized) {
@@ -546,7 +548,7 @@ Selecione ou crie também uma URL de imagem pública real (Unsplash ou Pexels) c
    */
   app.post("/api/notifications/reengage", requireApiKey, async (req, res) => {
     if (!firebaseAdminInitialized) {
-      return res.status(503).json({ error: "Firebase Admin not configured — set FIREBASE_SERVICE_ACCOUNT_KEY" });
+      return res.status(503).json({ error: "Firebase Admin not configured â€” set FIREBASE_SERVICE_ACCOUNT_KEY" });
     }
 
     try {
@@ -573,8 +575,8 @@ Selecione ou crie também uma URL de imagem pública real (Unsplash ou Pexels) c
           await messaging.send({
             token,
             notification: {
-              title: 'Saudades! 🍳',
-              body: 'Já passou mais de uma semana! Que tal pedir sua comida favorita hoje?',
+              title: 'Saudades! ðŸ³',
+              body: 'JÃ¡ passou mais de uma semana! Que tal pedir sua comida favorita hoje?',
             },
             webpush: {
               fcmOptions: { link: process.env.APP_URL || 'https://meu-ovo-pi.vercel.app/busca' },
@@ -582,7 +584,7 @@ Selecione ou crie também uma URL de imagem pública real (Unsplash ou Pexels) c
           });
           sent++;
         } catch {
-          // Token might be invalid — could clean up here
+          // Token might be invalid â€” could clean up here
           failed++;
         }
       });
@@ -608,7 +610,7 @@ Selecione ou crie também uma URL de imagem pública real (Unsplash ou Pexels) c
    */
   app.post("/api/whatsapp/webhook", async (req, res) => {
     try {
-      // Verify webhook authenticity — WEBHOOK_SECRET is required
+      // Verify webhook authenticity â€” WEBHOOK_SECRET is required
       const webhookSecret = process.env.WEBHOOK_SECRET;
       if (!webhookSecret) {
         console.error('[WhatsApp Webhook] WEBHOOK_SECRET not configured');
@@ -639,7 +641,7 @@ Selecione ou crie também uma URL de imagem pública real (Unsplash ou Pexels) c
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), 'dist');
-    // Não servir o bundle do servidor nem dotfiles por engano.
+    // NÃ£o servir o bundle do servidor nem dotfiles por engano.
     app.use((req, res, next) => {
       if (/(^|\/)server\.cjs$/i.test(req.path) || /(^|\/)\.[^/]+/.test(req.path)) {
         return res.status(404).end();
@@ -652,7 +654,7 @@ Selecione ou crie também uma URL de imagem pública real (Unsplash ou Pexels) c
     });
   }
 
-  // Handler de erro global: não vazar stack traces / informação interna.
+  // Handler de erro global: nÃ£o vazar stack traces / informaÃ§Ã£o interna.
   app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
     void next;
     console.error('[Error]', err?.message || err);
