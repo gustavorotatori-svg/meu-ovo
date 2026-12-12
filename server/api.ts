@@ -1,4 +1,4 @@
-import express from "express";
+﻿import express from "express";
 import path from "path";
 import dotenv from "dotenv";
 import cors from "cors";
@@ -14,7 +14,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { handleWebhook } from '../src/lib/whatsappWebhook.ts';
 
 // O client usa o Firestore NAO-DEFAULT (ver src/lib/firebase.ts). No
-// firebase-admin o databaseId e o TERCEIRO argumento de getFirestore — nao
+// firebase-admin o databaseId e o TERCEIRO argumento de getFirestore â€” nao
 // faz parte das settings. Passar nas settings e silenciosamente ignorado.
 const FIRESTORE_DATABASE_ID = 'ai-studio-83caa59a-5170-443b-82b8-5354c3a71e8b';
 function adminDb() {
@@ -37,7 +37,7 @@ if (serviceAccountKey) {
   console.log('[Vercel API] FIREBASE_SERVICE_ACCOUNT_KEY not set');
 }
 
-// ─── Env Validation ─────────────────────────────────────
+// â”€â”€â”€ Env Validation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const requiredEnv = ['GEMINI_API_KEY', 'APP_URL'];
 const optionalEnv = ['API_SECRET_KEY', 'WEBHOOK_SECRET', 'FIREBASE_SERVICE_ACCOUNT_KEY', 'VITE_PLATFORM_PIX_KEY', 'VITE_SENTRY_DSN'];
 const missingRequired = requiredEnv.filter(v => !process.env[v]);
@@ -146,7 +146,7 @@ async function requireAuth(req: express.Request, res: express.Response, next: ex
   }
 }
 
-// Health check (no rate limit) — verifies real DB connectivity
+// Health check (no rate limit) â€” verifies real DB connectivity
 app.get('/api/health', async (_req, res) => {
   const base = {
     timestamp: new Date().toISOString(),
@@ -215,7 +215,7 @@ function sanitizeString(input: unknown, maxLen = MAX_STRING_LEN): string {
   if (typeof input !== 'string') return '';
   return input.trim().slice(0, maxLen);
 }
-// Usado para ids que viram nome de documento/coleção: nao aceita '.', '/'
+// Usado para ids que viram nome de documento/coleÃ§Ã£o: nao aceita '.', '/'
 // nem string vazia, senao o cliente apontaria para outro documento.
 function sanitizeId(input: unknown, maxLen = 64): string | null {
   if (typeof input !== 'string') return null;
@@ -283,11 +283,11 @@ app.post("/api/ai/generate-menu", requireAuth, async (req, res) => {
     return res.status(400).json({ error: "cuisine and restaurantName are required" });
   }
   try {
-    const prompt = `Você é um especialista em gastronomia e consultor de restaurantes. Gere um cardápio digital profissional para um restaurante de culinária "${cuisine}" chamado "${restaurantName}"${slogan ? ` com o slogan "${slogan}"` : ''}.
-O cardápio deve conter 3 a 4 categorias lógicas (ex: Entradas, Pratos Principais, Bebidas, Sobremesas).
+    const prompt = `VocÃª Ã© um especialista em gastronomia e consultor de restaurantes. Gere um cardÃ¡pio digital profissional para um restaurante de culinÃ¡ria "${cuisine}" chamado "${restaurantName}"${slogan ? ` com o slogan "${slogan}"` : ''}.
+O cardÃ¡pio deve conter 3 a 4 categorias lÃ³gicas (ex: Entradas, Pratos Principais, Bebidas, Sobremesas).
 Cada categoria deve ter de 3 a 5 produtos realistas e atraentes.
-As descrições devem ser curtas e vender bem o prato.
-Os preços devem ser em Reais (BRL), condizentes com o tipo de culinária.
+As descriÃ§Ãµes devem ser curtas e vender bem o prato.
+Os preÃ§os devem ser em Reais (BRL), condizentes com o tipo de culinÃ¡ria.
 O tempo de preparo deve ser em minutos.
 
 Retorne o resultado estritamente no formato JSON fornecido no esquema.`;
@@ -343,16 +343,16 @@ app.post("/api/ai/generate-product", requireAuth, async (req, res) => {
     return res.status(400).json({ error: "categoryName is required" });
   }
   try {
-    const systemInstruction = `Você é um chef de cozinha profissional e criativo. Gere um novo produto inovador e realista para a categoria de cardápio "${categoryName}" de um estabelecimento gourmet.
-${userPrompt ? `O usuário sugeriu como base: "${userPrompt}"` : 'Crie um prato especial delicioso, premium e popular que se destaque no cardápio.'}
-O preço deve ser um valor numérico realista em Reais (BRL), sem o símbolo R$, exemplo: 35.90.
-O tempo de preparo deve ser um número inteiro em minutos correspondente à preparação realista do item, exemplo: 15.
-A descrição deve ser muito apetitosa, curta e atraente para o cliente final.
-Selecione ou crie também uma URL de imagem pública real (Unsplash ou Pexels) condizente com este prato específico e categoria. Ex: Se for uma sobremesa, que seja uma foto de sobremesa do Unsplash.`;
+    const systemInstruction = `VocÃª Ã© um chef de cozinha profissional e criativo. Gere um novo produto inovador e realista para a categoria de cardÃ¡pio "${categoryName}" de um estabelecimento gourmet.
+${userPrompt ? `O usuÃ¡rio sugeriu como base: "${userPrompt}"` : 'Crie um prato especial delicioso, premium e popular que se destaque no cardÃ¡pio.'}
+O preÃ§o deve ser um valor numÃ©rico realista em Reais (BRL), sem o sÃ­mbolo R$, exemplo: 35.90.
+O tempo de preparo deve ser um nÃºmero inteiro em minutos correspondente Ã  preparaÃ§Ã£o realista do item, exemplo: 15.
+A descriÃ§Ã£o deve ser muito apetitosa, curta e atraente para o cliente final.
+Selecione ou crie tambÃ©m uma URL de imagem pÃºblica real (Unsplash ou Pexels) condizente com este prato especÃ­fico e categoria. Ex: Se for uma sobremesa, que seja uma foto de sobremesa do Unsplash.`;
 
     const response = await ai.models.generateContent({
       model: "gemini-3.1-flash-lite",
-      contents: "Gere um prato/produto para o cardápio.",
+      contents: "Gere um prato/produto para o cardÃ¡pio.",
       config: {
         systemInstruction,
         responseMimeType: "application/json",
@@ -381,7 +381,7 @@ app.get("/api/blog/news", async (req, res) => {
   try {
     const response = await ai.models.generateContent({
       model: "gemini-3.1-flash-lite",
-      contents: "Resuma as 3 últimas notícias de cada um destes sites para um blog de foodservice. Foque no que é relevante para donos de restaurantes. Extraia títulos, um breve resumo, links (estimados se não puder ler) e tente descrever uma imagem que acompanharia a notícia.\n\nSites:\n1. https://sp.abrasel.com.br/noticias/\n2. https://anrbrasil.org.br/noticias/\n3. https://mercadoeconsumo.com.br/category/foodservice/",
+      contents: "Resuma as 3 Ãºltimas notÃ­cias de cada um destes sites para um blog de foodservice. Foque no que Ã© relevante para donos de restaurantes. Extraia tÃ­tulos, um breve resumo, links (estimados se nÃ£o puder ler) e tente descrever uma imagem que acompanharia a notÃ­cia.\n\nSites:\n1. https://sp.abrasel.com.br/noticias/\n2. https://anrbrasil.org.br/noticias/\n3. https://mercadoeconsumo.com.br/category/foodservice/",
       config: {
         tools: [{ urlContext: {} }],
         responseMimeType: "application/json",
@@ -402,19 +402,19 @@ app.get("/api/blog/news", async (req, res) => {
   }
 });
 
-// ═══════════════════════════════════════════════════════════════════════
-// CRIAÇÃO DE PEDIDO AUTORITATIVA
-// ═══════════════════════════════════════════════════════════════════════
-// O pedido NÃO pode ser escrito direto pelo cliente: se o `total` e os
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// CRIAÃ‡ÃƒO DE PEDIDO AUTORITATIVA
+// â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+// O pedido NÃƒO pode ser escrito direto pelo cliente: se o `total` e os
 // `unitPrice` viessem do navegador, um pedido de total 0 seria aceito e o
 // restaurante veria isso no painel e no WhatsApp. Aqui o servidor:
-//   - lê o preço real de cada produto no catálogo (ignora o que o cliente mandou)
-//   - confere o cupom contra a coleção coupons
+//   - lÃª o preÃ§o real de cada produto no catÃ¡logo (ignora o que o cliente mandou)
+//   - confere o cupom contra a coleÃ§Ã£o coupons
 //   - confere e debita o saldo de fidelidade
 //   - recalcula o total e grava com o Admin SDK
 //
-// Guest checkout continua funcionando (o app não exige login), porque preço
-// autoritativo é outra coisa que autenticação.
+// Guest checkout continua funcionando (o app nÃ£o exige login), porque preÃ§o
+// autoritativo Ã© outra coisa que autenticaÃ§Ã£o.
 
 type IncomingItem = {
   productId?: unknown;
@@ -431,7 +431,7 @@ function toNumber(v: unknown): number {
   return Number.isFinite(n) && n >= 0 ? n : 0;
 }
 
-// Rate limit simples por IP (o endpoint é público por causa do guest checkout).
+// Rate limit simples por IP (o endpoint Ã© pÃºblico por causa do guest checkout).
 const orderHits = new Map<string, number[]>();
 const ORDER_WINDOW_MS = 60_000;
 const ORDER_MAX_PER_WINDOW = 12;
@@ -455,8 +455,8 @@ app.post('/api/orders', async (req, res) => {
     return res.status(429).json({ error: 'too_many_orders', message: 'Muitos pedidos seguidos. Tente de novo em instantes.' });
   }
 
-  // Guest checkout continua permitido, mas se houver Bearer token ele é verificado
-  // e o pedido fica vinculado ao usuário (userId) — sem confiar em id vindo do body.
+  // Guest checkout continua permitido, mas se houver Bearer token ele Ã© verificado
+  // e o pedido fica vinculado ao usuÃ¡rio (userId) â€” sem confiar em id vindo do body.
   let authedUid: string | null = null;
   const authHeader = req.headers.authorization || '';
   if (authHeader.startsWith('Bearer ') && authHeader.slice(7)) {
@@ -491,12 +491,12 @@ app.post('/api/orders', async (req, res) => {
 
     const db = adminDb();
 
-    // ── Restaurante ────────────────────────────────────────────────────────
+    // â”€â”€ Restaurante â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     const restSnap = await db.collection('restaurants').doc(restaurantIdClean).get();
     if (!restSnap.exists) return res.status(404).json({ error: 'restaurante nao encontrado' });
     const restaurant = restSnap.data() || {};
 
-    // ── Preço real: busca cada produto no catálogo ─────────────────────────
+    // â”€â”€ PreÃ§o real: busca cada produto no catÃ¡logo â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     const ids = [...new Set(rawItems
       .map((i) => sanitizeId(i.productId, 64))
       .filter((x): x is string => !!x))];
@@ -522,7 +522,7 @@ app.post('/api/orders', async (req, res) => {
       priceById.set(ids[i], unit);
     }
 
-    // ── Monta os itens com preço do servidor ───────────────────────────────
+    // â”€â”€ Monta os itens com preÃ§o do servidor â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     const items: Record<string, unknown>[] = [];
     let subtotal = 0;
     for (const raw of rawItems) {
@@ -554,7 +554,7 @@ app.post('/api/orders', async (req, res) => {
     }
     if (subtotal <= 0) return res.status(400).json({ error: 'carrinho zerado' });
 
-    // ── Cupom: confere na coleção, nao confia no cliente ───────────────────
+    // â”€â”€ Cupom: confere na coleÃ§Ã£o, nao confia no cliente â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     let couponDiscount = 0;
     let appliedCoupon: Record<string, unknown> | null = null;
     const couponCode = sanitizeString(body.couponCode, 20).toUpperCase();
@@ -577,15 +577,15 @@ app.post('/api/orders', async (req, res) => {
       appliedCoupon = { id: cSnap.docs[0].id, code: couponCode, discount: couponDiscount };
     }
 
-    // ── Fidelidade: confere saldo (débito + pedido são atômicos abaixo) ────
+    // â”€â”€ Fidelidade: confere saldo (dÃ©bito + pedido sÃ£o atÃ´micos abaixo) â”€â”€â”€â”€
     let rewardDiscount = 0;
     let appliedReward: Record<string, unknown> | null = null;
     let rewardProfRef: DocumentReference | null = null;
     let rewardRequired = 0;
     let rewardDesc = '';
     const rewardId = sanitizeId(body.rewardId, 64);
-    // Segurança: resgate de fidelidade exige usuário autenticado e usa APENAS o
-    // próprio perfil (uid verificado). Não aceita customerId/customerPhone do body.
+    // SeguranÃ§a: resgate de fidelidade exige usuÃ¡rio autenticado e usa APENAS o
+    // prÃ³prio perfil (uid verificado). NÃ£o aceita customerId/customerPhone do body.
     if (rewardId && !authedUid) {
       return res.status(401).json({ error: 'Autenticacao necessaria para resgatar fidelidade' });
     }
@@ -615,7 +615,7 @@ app.post('/api/orders', async (req, res) => {
         const pSnap = await db.collection('products').doc(sanitizeId(rule.value, 64)!).get();
         if (!pSnap.exists) return res.status(400).json({ error: 'recompensa invalida' });
         rewardDiscount = toNumber((pSnap.data() as Record<string, unknown>).price);
-        // Da o produto de graça zerando o preco do item.
+        // Da o produto de graÃ§a zerando o preco do item.
         for (const it of items) {
           if (it.productId === sanitizeId(rule.value, 64)) it.unitPrice = 0;
         }
@@ -626,18 +626,19 @@ app.post('/api/orders', async (req, res) => {
       if (rewardDiscount < 0) rewardDiscount = 0;
       appliedReward = { id: rewardId, pointsRequired: rewardRequired, pointsDebited: rewardRequired };
       rewardProfRef = profSnap && !profSnap.empty ? profSnap.docs[0].ref : null;
-      // NOTA: débito de pontos NÃO é feito aqui; é aplicado atomicamente com o pedido.
+      // NOTA: dÃ©bito de pontos NÃƒO Ã© feito aqui; Ã© aplicado atomicamente com o pedido.
     }
 
-    // ── Taxas e total ─────────────────────────────────────────────────────
-    const deliveryFee = toNumber(body.deliveryFee);
-    const tip = toNumber(body.tip);
-    const caixinha = toNumber(body.meuOvoCaixinha);
-    const donationAmount = toNumber(body.donationAmount);
+    // â”€â”€ Taxas e total â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // Valores monetários extras: clamp de sanidade (evita payload absurdo).
+    const deliveryFee = Math.min(toNumber(body.deliveryFee), 500);
+    const tip = Math.min(toNumber(body.tip), 500);
+    const caixinha = Math.min(toNumber(body.meuOvoCaixinha), 500);
+    const donationAmount = Math.min(toNumber(body.donationAmount), 1000);
 
     const total = Math.max(0, Math.max(0, subtotal - rewardDiscount - couponDiscount) + deliveryFee + tip + caixinha + donationAmount);
 
-    // ── Grava com Admin SDK (regras do cliente nao se aplicam) ─────────────
+    // â”€â”€ Grava com Admin SDK (regras do cliente nao se aplicam) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     const uid = authedUid;
     const orderRef = db.collection('orders').doc();
     const orderDoc: Record<string, unknown> = {
@@ -674,9 +675,9 @@ app.post('/api/orders', async (req, res) => {
       if (orderDoc[k] === undefined) orderDoc[k] = null;
     }
 
-    // ── Escrita ATÔMICA (Firestore transaction) ───────────────────────────
-    // Re-verifica cupom + re-lê saldo + débito + cria pedido + incrementa
-    // numa única transação: sem TOCTOU, sem pontos perdidos, sem corrida.
+    // â”€â”€ Escrita ATÃ”MICA (Firestore transaction) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+    // Re-verifica cupom + re-lÃª saldo + dÃ©bito + cria pedido + incrementa
+    // numa Ãºnica transaÃ§Ã£o: sem TOCTOU, sem pontos perdidos, sem corrida.
     const couponRef = appliedCoupon ? db.collection('coupons').doc(appliedCoupon.id as string) : null;
     await db.runTransaction(async (t) => {
       // Re-verifica cupom + incrementa atomicamente (anti-TOCTOU / anti-corrida).
@@ -690,7 +691,7 @@ app.post('/api/orders', async (req, res) => {
         t.set(couponRef, { usageCount: FieldValue.increment(1) }, { merge: true });
       }
 
-      // Re-lê saldo + debita atomicamente; pedido só é criado se houver pontos.
+      // Re-lÃª saldo + debita atomicamente; pedido sÃ³ Ã© criado se houver pontos.
       if (appliedReward && rewardProfRef) {
         const pSnap = await t.get(rewardProfRef);
         const cur = pSnap.exists ? toNumber((pSnap.data() || {}).pointsBalance) : 0;
@@ -708,7 +709,7 @@ app.post('/api/orders', async (req, res) => {
 
       t.set(orderRef, orderDoc);
 
-      // ── Ovos de Ouro (platform_loyalty) server-side, atomico, idempotente ──
+      // â”€â”€ Ovos de Ouro (platform_loyalty) server-side, atomico, idempotente â”€â”€
       // Pontos NAO sao setados pelo cliente; base = orderDoc.total calculado no servidor.
       // POINTS_PER_REAL=1. Nao premiar duas vezes pelo mesmo pedido (orderId).
       if (authedUid) {
@@ -779,7 +780,7 @@ app.post("/api/newsletter/subscribe", async (req, res) => {
 });
 
 /**
- * LGPD — Export user data (access/portability rights)
+ * LGPD â€” Export user data (access/portability rights)
  */
 app.get("/api/account/export", requireAuth, async (req, res) => {
   if (!firebaseAdminInitialized) {
@@ -819,7 +820,7 @@ app.get("/api/account/export", requireAuth, async (req, res) => {
 });
 
 /**
- * LGPD — Delete account data (erasure right). Requires fresh ID token.
+ * LGPD â€” Delete account data (erasure right). Requires fresh ID token.
  * Uses the Admin SDK so it can wipe documents across collections that
  * client rules intentionally lock (orders by customer, loyalty profiles, etc).
  */
@@ -833,19 +834,35 @@ app.delete("/api/account/data", requireAuth, async (req, res) => {
 
     const userRef = db.collection('users').doc(uid);
 
-    const batch = db.batch();
+    // Firestore batch limit is 500 ops â€” commit in chunks.
+    let batch = db.batch();
+    let batchCount = 0;
+    const commitBatch = async () => {
+      if (batchCount === 0) return;
+      await batch.commit();
+      batch = db.batch();
+      batchCount = 0;
+    };
+    const queueDelete = async (ref: FirebaseFirestore.DocumentReference) => {
+      batch.delete(ref);
+      batchCount++;
+      if (batchCount >= 450) await commitBatch();
+    };
 
-    batch.delete(userRef);
+    await queueDelete(userRef);
 
-    const deleteWhere = async (collectionName: string, field: string, limit = 500) => {
-      let cursor: any = null;
+    const deleteWhere = async (collectionName: string, field: string, limit = 200) => {
+      let cursor: FirebaseFirestore.QueryDocumentSnapshot | null = null;
       for (;;) {
-        let q = db.collection(collectionName).where(field, '==', uid).limit(limit);
+        let q: FirebaseFirestore.Query = db.collection(collectionName).where(field, '==', uid).limit(limit);
         if (cursor) q = q.startAfter(cursor);
         const snap = await q.get();
         if (snap.empty) break;
-        snap.docs.forEach(d => batch.delete(d.ref));
-        cursor = snap.docs[snap.docs.length - 1];
+        for (const d of snap.docs) {
+          await queueDelete(d.ref);
+        }
+        cursor = snap.docs[snap.docs.length - 1] as FirebaseFirestore.QueryDocumentSnapshot;
+        if (snap.docs.length < limit) break;
       }
     };
 
@@ -855,11 +872,11 @@ app.delete("/api/account/data", requireAuth, async (req, res) => {
     await deleteWhere('ovos_de_ouro_votes', 'userId');
 
     // Singleton per-user collections (document ID == uid)
-    ['platform_loyalty', 'streaks', 'achievements'].forEach((collectionName) => {
-      batch.delete(db.collection(collectionName).doc(uid));
-    });
+    for (const collectionName of ['platform_loyalty', 'streaks', 'achievements']) {
+      await queueDelete(db.collection(collectionName).doc(uid));
+    }
 
-    await batch.commit();
+    await commitBatch();
 
     // Delete the Firebase Auth account (last step: if this fails, docs already gone)
     try {
@@ -878,14 +895,14 @@ app.delete("/api/account/data", requireAuth, async (req, res) => {
 });
 
 /**
- * WhatsApp AI Webhook — requires x-webhook-secret header or Evolution API signature
+ * WhatsApp AI Webhook â€” requires x-webhook-secret header or Evolution API signature
  */
 app.post("/api/whatsapp/webhook", async (req, res) => {
   try {
     if (!firebaseAdminInitialized) {
       return res.status(503).json({ success: false, message: "Service unavailable" });
     }
-    // Verify webhook authenticity — WEBHOOK_SECRET is required
+    // Verify webhook authenticity â€” WEBHOOK_SECRET is required
     const webhookSecret = process.env.WEBHOOK_SECRET;
     if (!webhookSecret) {
       console.error('[WhatsApp Webhook] WEBHOOK_SECRET not configured');
@@ -949,7 +966,7 @@ app.get("/api/order/:id/status", async (req, res) => {
   }
 });
 
-// ── Ovos de Ouro (platform_loyalty) resgate server-side, atomico ──────────
+// â”€â”€ Ovos de Ouro (platform_loyalty) resgate server-side, atomico â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // `redeemPlatformPoints` no cliente foi substituido por este endpoint.
 // Nao confia no cliente; verifica saldo dentro da transacao. REDEMPTION_RATE=20.
 app.post("/api/platform-loyalty/redeem", requireAuth, async (req, res) => {

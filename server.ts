@@ -497,19 +497,35 @@ Selecione ou crie tambÃ©m uma URL de imagem pÃºblica real (Unsplash ou Pexel
 
       const userRef = db.collection('users').doc(uid);
 
-      const batch = db.batch();
+      // Firestore batch limit is 500 ops — commit in chunks.
+      let batch = db.batch();
+      let batchCount = 0;
+      const commitBatch = async () => {
+        if (batchCount === 0) return;
+        await batch.commit();
+        batch = db.batch();
+        batchCount = 0;
+      };
+      const queueDelete = async (ref: FirebaseFirestore.DocumentReference) => {
+        batch.delete(ref);
+        batchCount++;
+        if (batchCount >= 450) await commitBatch();
+      };
 
-      batch.delete(userRef);
+      await queueDelete(userRef);
 
-      const deleteWhere = async (collectionName: string, field: string, limit = 500) => {
-        let cursor: any = null;
+      const deleteWhere = async (collectionName: string, field: string, limit = 200) => {
+        let cursor: FirebaseFirestore.QueryDocumentSnapshot | null = null;
         for (;;) {
-          let q = db.collection(collectionName).where(field, '==', uid).limit(limit);
+          let q: FirebaseFirestore.Query = db.collection(collectionName).where(field, '==', uid).limit(limit);
           if (cursor) q = q.startAfter(cursor);
           const snap = await q.get();
           if (snap.empty) break;
-          snap.docs.forEach(d => batch.delete(d.ref));
-          cursor = snap.docs[snap.docs.length - 1];
+          for (const d of snap.docs) {
+            await queueDelete(d.ref);
+          }
+          cursor = snap.docs[snap.docs.length - 1] as FirebaseFirestore.QueryDocumentSnapshot;
+          if (snap.docs.length < limit) break;
         }
       };
 
@@ -519,11 +535,11 @@ Selecione ou crie tambÃ©m uma URL de imagem pÃºblica real (Unsplash ou Pexel
       await deleteWhere('ovos_de_ouro_votes', 'userId');
 
       // Singleton per-user collections (document ID == uid)
-      ['platform_loyalty', 'streaks', 'achievements'].forEach((collectionName) => {
-        batch.delete(db.collection(collectionName).doc(uid));
-      });
+      for (const collectionName of ['platform_loyalty', 'streaks', 'achievements']) {
+        await queueDelete(db.collection(collectionName).doc(uid));
+      }
 
-      await batch.commit();
+      await commitBatch();
 
       try {
         await getAuth().deleteUser(uid);

@@ -555,11 +555,11 @@ app.post("/api/ai/generate-menu", requireAuth, async (req, res) => {
     return res.status(400).json({ error: "cuisine and restaurantName are required" });
   }
   try {
-    const prompt = `Voc\xEA \xE9 um especialista em gastronomia e consultor de restaurantes. Gere um card\xE1pio digital profissional para um restaurante de culin\xE1ria "${cuisine}" chamado "${restaurantName}"${slogan ? ` com o slogan "${slogan}"` : ""}.
-O card\xE1pio deve conter 3 a 4 categorias l\xF3gicas (ex: Entradas, Pratos Principais, Bebidas, Sobremesas).
+    const prompt = `Voc\xC3\xAA \xC3\xA9 um especialista em gastronomia e consultor de restaurantes. Gere um card\xC3\xA1pio digital profissional para um restaurante de culin\xC3\xA1ria "${cuisine}" chamado "${restaurantName}"${slogan ? ` com o slogan "${slogan}"` : ""}.
+O card\xC3\xA1pio deve conter 3 a 4 categorias l\xC3\xB3gicas (ex: Entradas, Pratos Principais, Bebidas, Sobremesas).
 Cada categoria deve ter de 3 a 5 produtos realistas e atraentes.
-As descri\xE7\xF5es devem ser curtas e vender bem o prato.
-Os pre\xE7os devem ser em Reais (BRL), condizentes com o tipo de culin\xE1ria.
+As descri\xC3\xA7\xC3\xB5es devem ser curtas e vender bem o prato.
+Os pre\xC3\xA7os devem ser em Reais (BRL), condizentes com o tipo de culin\xC3\xA1ria.
 O tempo de preparo deve ser em minutos.
 
 Retorne o resultado estritamente no formato JSON fornecido no esquema.`;
@@ -613,15 +613,15 @@ app.post("/api/ai/generate-product", requireAuth, async (req, res) => {
     return res.status(400).json({ error: "categoryName is required" });
   }
   try {
-    const systemInstruction = `Voc\xEA \xE9 um chef de cozinha profissional e criativo. Gere um novo produto inovador e realista para a categoria de card\xE1pio "${categoryName}" de um estabelecimento gourmet.
-${userPrompt ? `O usu\xE1rio sugeriu como base: "${userPrompt}"` : "Crie um prato especial delicioso, premium e popular que se destaque no card\xE1pio."}
-O pre\xE7o deve ser um valor num\xE9rico realista em Reais (BRL), sem o s\xEDmbolo R$, exemplo: 35.90.
-O tempo de preparo deve ser um n\xFAmero inteiro em minutos correspondente \xE0 prepara\xE7\xE3o realista do item, exemplo: 15.
-A descri\xE7\xE3o deve ser muito apetitosa, curta e atraente para o cliente final.
-Selecione ou crie tamb\xE9m uma URL de imagem p\xFAblica real (Unsplash ou Pexels) condizente com este prato espec\xEDfico e categoria. Ex: Se for uma sobremesa, que seja uma foto de sobremesa do Unsplash.`;
+    const systemInstruction = `Voc\xC3\xAA \xC3\xA9 um chef de cozinha profissional e criativo. Gere um novo produto inovador e realista para a categoria de card\xC3\xA1pio "${categoryName}" de um estabelecimento gourmet.
+${userPrompt ? `O usu\xC3\xA1rio sugeriu como base: "${userPrompt}"` : "Crie um prato especial delicioso, premium e popular que se destaque no card\xC3\xA1pio."}
+O pre\xC3\xA7o deve ser um valor num\xC3\xA9rico realista em Reais (BRL), sem o s\xC3\xADmbolo R$, exemplo: 35.90.
+O tempo de preparo deve ser um n\xC3\xBAmero inteiro em minutos correspondente \xC3\xA0 prepara\xC3\xA7\xC3\xA3o realista do item, exemplo: 15.
+A descri\xC3\xA7\xC3\xA3o deve ser muito apetitosa, curta e atraente para o cliente final.
+Selecione ou crie tamb\xC3\xA9m uma URL de imagem p\xC3\xBAblica real (Unsplash ou Pexels) condizente com este prato espec\xC3\xADfico e categoria. Ex: Se for uma sobremesa, que seja uma foto de sobremesa do Unsplash.`;
     const response = await ai.models.generateContent({
       model: "gemini-3.1-flash-lite",
-      contents: "Gere um prato/produto para o card\xE1pio.",
+      contents: "Gere um prato/produto para o card\xC3\xA1pio.",
       config: {
         systemInstruction,
         responseMimeType: "application/json",
@@ -649,7 +649,7 @@ app.get("/api/blog/news", async (req, res) => {
   try {
     const response = await ai.models.generateContent({
       model: "gemini-3.1-flash-lite",
-      contents: "Resuma as 3 \xFAltimas not\xEDcias de cada um destes sites para um blog de foodservice. Foque no que \xE9 relevante para donos de restaurantes. Extraia t\xEDtulos, um breve resumo, links (estimados se n\xE3o puder ler) e tente descrever uma imagem que acompanharia a not\xEDcia.\n\nSites:\n1. https://sp.abrasel.com.br/noticias/\n2. https://anrbrasil.org.br/noticias/\n3. https://mercadoeconsumo.com.br/category/foodservice/",
+      contents: "Resuma as 3 \xC3\xBAltimas not\xC3\xADcias de cada um destes sites para um blog de foodservice. Foque no que \xC3\xA9 relevante para donos de restaurantes. Extraia t\xC3\xADtulos, um breve resumo, links (estimados se n\xC3\xA3o puder ler) e tente descrever uma imagem que acompanharia a not\xC3\xADcia.\n\nSites:\n1. https://sp.abrasel.com.br/noticias/\n2. https://anrbrasil.org.br/noticias/\n3. https://mercadoeconsumo.com.br/category/foodservice/",
       config: {
         tools: [{ urlContext: {} }],
         responseMimeType: "application/json",
@@ -831,10 +831,10 @@ app.post("/api/orders", async (req, res) => {
       appliedReward = { id: rewardId, pointsRequired: rewardRequired, pointsDebited: rewardRequired };
       rewardProfRef = profSnap && !profSnap.empty ? profSnap.docs[0].ref : null;
     }
-    const deliveryFee = toNumber(body.deliveryFee);
-    const tip = toNumber(body.tip);
-    const caixinha = toNumber(body.meuOvoCaixinha);
-    const donationAmount = toNumber(body.donationAmount);
+    const deliveryFee = Math.min(toNumber(body.deliveryFee), 500);
+    const tip = Math.min(toNumber(body.tip), 500);
+    const caixinha = Math.min(toNumber(body.meuOvoCaixinha), 500);
+    const donationAmount = Math.min(toNumber(body.donationAmount), 1e3);
     const total = Math.max(0, Math.max(0, subtotal - rewardDiscount - couponDiscount) + deliveryFee + tip + caixinha + donationAmount);
     const uid = authedUid;
     const orderRef = db.collection("orders").doc();
@@ -992,27 +992,42 @@ app.delete("/api/account/data", requireAuth, async (req, res) => {
     const uid = req.auth.uid;
     const db = adminDb();
     const userRef = db.collection("users").doc(uid);
-    const batch = db.batch();
-    batch.delete(userRef);
-    const deleteWhere = async (collectionName, field, limit = 500) => {
+    let batch = db.batch();
+    let batchCount = 0;
+    const commitBatch = async () => {
+      if (batchCount === 0) return;
+      await batch.commit();
+      batch = db.batch();
+      batchCount = 0;
+    };
+    const queueDelete = async (ref) => {
+      batch.delete(ref);
+      batchCount++;
+      if (batchCount >= 450) await commitBatch();
+    };
+    await queueDelete(userRef);
+    const deleteWhere = async (collectionName, field, limit = 200) => {
       let cursor = null;
       for (; ; ) {
         let q = db.collection(collectionName).where(field, "==", uid).limit(limit);
         if (cursor) q = q.startAfter(cursor);
         const snap = await q.get();
         if (snap.empty) break;
-        snap.docs.forEach((d) => batch.delete(d.ref));
+        for (const d of snap.docs) {
+          await queueDelete(d.ref);
+        }
         cursor = snap.docs[snap.docs.length - 1];
+        if (snap.docs.length < limit) break;
       }
     };
     await deleteWhere("orders", "userId");
     await deleteWhere("loyalty_profiles", "customerId");
     await deleteWhere("dish_ratings", "userId");
     await deleteWhere("ovos_de_ouro_votes", "userId");
-    ["platform_loyalty", "streaks", "achievements"].forEach((collectionName) => {
-      batch.delete(db.collection(collectionName).doc(uid));
-    });
-    await batch.commit();
+    for (const collectionName of ["platform_loyalty", "streaks", "achievements"]) {
+      await queueDelete(db.collection(collectionName).doc(uid));
+    }
+    await commitBatch();
     try {
       await getAuth().deleteUser(uid);
     } catch (authErr) {
