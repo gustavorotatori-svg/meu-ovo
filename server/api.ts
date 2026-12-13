@@ -631,7 +631,35 @@ app.post('/api/orders', async (req, res) => {
 
     // â”€â”€ Taxas e total â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
     // Valores monetários extras: clamp de sanidade (evita payload absurdo).
-    const deliveryFee = Math.min(toNumber(body.deliveryFee), 500);
+    // Taxa de entrega: o servidor recalcula pela configuracao do restaurante,
+    // nunca confia no valor enviado pelo cliente. Mesma regra do CheckoutPage:
+    // bairro cadastrado -> taxa do bairro; senao -> taxa base da loja.
+    type FeeConfig = { fee: number; feeByNeighborhood: { neighborhood: string; fee: number }[] };
+    const parseFeeConfig = (raw: unknown): FeeConfig | null => {
+      if (!raw || typeof raw !== 'object') return null;
+      const obj = raw as Record<string, unknown>;
+      const byHood = Array.isArray(obj.feeByNeighborhood)
+        ? (obj.feeByNeighborhood as Record<string, unknown>[])
+            .map((n) => ({ neighborhood: sanitizeString(n.neighborhood, 80), fee: toNumber(n.fee) }))
+            .filter((n) => !!n.neighborhood)
+        : [];
+      return { fee: toNumber(obj.fee), feeByNeighborhood: byHood };
+    };
+
+    let feeConfig = parseFeeConfig((restaurant as Record<string, unknown>).deliverySettings);
+    if (!feeConfig) {
+      const dsSnap = await db.collection('deliverySettings').doc(restaurantIdClean).get();
+      if (dsSnap.exists) feeConfig = parseFeeConfig(dsSnap.data());
+    }
+
+    let deliveryFee = 0;
+    if (type === 'delivery') {
+      const requestedNeighborhood = sanitizeString(body.neighborhood, 80);
+      const matched = feeConfig?.feeByNeighborhood.find((n) => n.neighborhood === requestedNeighborhood);
+      deliveryFee = matched ? matched.fee : (feeConfig ? feeConfig.fee : toNumber(body.deliveryFee));
+      deliveryFee = Math.min(Math.max(deliveryFee, 0), 500);
+    }
+
     const tip = Math.min(toNumber(body.tip), 500);
     const caixinha = Math.min(toNumber(body.meuOvoCaixinha), 500);
     const donationAmount = Math.min(toNumber(body.donationAmount), 1000);

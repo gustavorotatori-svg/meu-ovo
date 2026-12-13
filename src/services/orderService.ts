@@ -24,7 +24,7 @@ export type OrderRequest = {
   couponCode?: string;
   rewardId?: string;
   customerId?: string;
-  /** Taxi de entrega. O SERVIDOR não recalcula: só somamos o que foi informado. */
+  /** Taxa de entrega informada pelo cliente como referência. O SERVIDOR recalcula pela configuração da loja (ver /api/orders). */
   deliveryFee?: number;
 };
 

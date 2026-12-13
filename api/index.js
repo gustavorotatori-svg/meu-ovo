@@ -831,7 +831,24 @@ app.post("/api/orders", async (req, res) => {
       appliedReward = { id: rewardId, pointsRequired: rewardRequired, pointsDebited: rewardRequired };
       rewardProfRef = profSnap && !profSnap.empty ? profSnap.docs[0].ref : null;
     }
-    const deliveryFee = Math.min(toNumber(body.deliveryFee), 500);
+    const parseFeeConfig = (raw) => {
+      if (!raw || typeof raw !== "object") return null;
+      const obj = raw;
+      const byHood = Array.isArray(obj.feeByNeighborhood) ? obj.feeByNeighborhood.map((n) => ({ neighborhood: sanitizeString(n.neighborhood, 80), fee: toNumber(n.fee) })).filter((n) => !!n.neighborhood) : [];
+      return { fee: toNumber(obj.fee), feeByNeighborhood: byHood };
+    };
+    let feeConfig = parseFeeConfig(restaurant.deliverySettings);
+    if (!feeConfig) {
+      const dsSnap = await db.collection("deliverySettings").doc(restaurantIdClean).get();
+      if (dsSnap.exists) feeConfig = parseFeeConfig(dsSnap.data());
+    }
+    let deliveryFee = 0;
+    if (type === "delivery") {
+      const requestedNeighborhood = sanitizeString(body.neighborhood, 80);
+      const matched = feeConfig?.feeByNeighborhood.find((n) => n.neighborhood === requestedNeighborhood);
+      deliveryFee = matched ? matched.fee : feeConfig ? feeConfig.fee : toNumber(body.deliveryFee);
+      deliveryFee = Math.min(Math.max(deliveryFee, 0), 500);
+    }
     const tip = Math.min(toNumber(body.tip), 500);
     const caixinha = Math.min(toNumber(body.meuOvoCaixinha), 500);
     const donationAmount = Math.min(toNumber(body.donationAmount), 1e3);
