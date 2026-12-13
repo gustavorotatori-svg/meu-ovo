@@ -676,6 +676,83 @@ function toNumber(v) {
   const n = typeof v === "number" ? v : parseFloat(String(v ?? ""));
   return Number.isFinite(n) && n >= 0 ? n : 0;
 }
+var STREAK_MILESTONES = [3, 7, 14, 30];
+function brazilDate(offsetDays = 0) {
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date(Date.now() + offsetDays * 864e5));
+}
+function computeAchievementIds(stats) {
+  const ids = [];
+  if (stats.orderCount >= 1) ids.push("first_order");
+  if (stats.orderCount >= 5) ids.push("five_orders");
+  if (stats.orderCount >= 10) ids.push("ten_orders");
+  if (stats.streakDays >= 3) ids.push("streak_3");
+  if (stats.streakDays >= 7) ids.push("streak_7");
+  if (stats.totalDonated > 0) ids.push("donation");
+  if (stats.totalDonated >= 50) ids.push("big_donor");
+  if (stats.hasPix) ids.push("pix_payment");
+  if (stats.favoriteCount >= 5) ids.push("favorites_5");
+  if (stats.totalSpent >= 500) ids.push("big_spender");
+  return ids;
+}
+async function awardLoyaltyAfterOrder(db, uid, order) {
+  const streakRef = db.collection("streaks").doc(uid);
+  const today = brazilDate();
+  const yesterday = brazilDate(-1);
+  let currentStreak = 0;
+  let milestoneDays = 0;
+  await db.runTransaction(async (t) => {
+    const snap = await t.get(streakRef);
+    const s = snap.data() || {};
+    const last = typeof s.lastOrderDate === "string" ? s.lastOrderDate : "";
+    currentStreak = toNumber(s.currentStreak);
+    if (last !== today) {
+      currentStreak = last === yesterday ? currentStreak + 1 : 1;
+      const longest = Math.max(currentStreak, toNumber(s.longestStreak));
+      const history = Array.isArray(s.streakHistory) ? s.streakHistory.filter((d) => typeof d === "string") : [];
+      t.set(streakRef, {
+        currentStreak,
+        longestStreak: longest,
+        lastOrderDate: today,
+        streakHistory: [...history.filter((d) => d !== today), today].slice(-90)
+      }, { merge: true });
+    }
+    if (STREAK_MILESTONES.includes(currentStreak)) milestoneDays = currentStreak;
+  });
+  const statsRef = db.collection("user_stats").doc(uid);
+  const achievementsRef = db.collection("achievements").doc(uid);
+  const userSnap = await db.collection("users").doc(uid).get();
+  const userFavorites = (userSnap.data() || {}).favorites;
+  const favoriteCount = Array.isArray(userFavorites) ? userFavorites.length : 0;
+  let newAchievements = [];
+  await db.runTransaction(async (t) => {
+    const statsSnap = await t.get(statsRef);
+    const achievementsSnap = await t.get(achievementsRef);
+    const stats = statsSnap.data() || {};
+    const processed = Array.isArray(stats.processedOrderIds) ? stats.processedOrderIds.filter((id) => typeof id === "string") : [];
+    if (processed.includes(order.orderId)) return;
+    const nextStats = {
+      orderCount: toNumber(stats.orderCount) + 1,
+      streakDays: currentStreak,
+      totalDonated: toNumber(stats.totalDonated) + order.donationAmount,
+      totalSpent: toNumber(stats.totalSpent) + order.total,
+      favoriteCount,
+      hasPix: stats.hasPix === true || order.paymentMethod === "pix"
+    };
+    const prevUnlockedRaw = (achievementsSnap.data() || {}).unlocked;
+    const prevUnlocked = Array.isArray(prevUnlockedRaw) ? prevUnlockedRaw.filter((id) => typeof id === "string") : [];
+    newAchievements = computeAchievementIds(nextStats).filter((id) => !prevUnlocked.includes(id));
+    t.set(statsRef, {
+      ...nextStats,
+      processedOrderIds: [...processed, order.orderId].slice(-200),
+      updatedAt: (/* @__PURE__ */ new Date()).toISOString()
+    }, { merge: true });
+    t.set(achievementsRef, {
+      unlocked: [...prevUnlocked, ...newAchievements],
+      lastChecked: (/* @__PURE__ */ new Date()).toISOString()
+    }, { merge: true });
+  });
+  return { currentStreak, milestoneDays, newAchievements };
+}
 var orderHits = /* @__PURE__ */ new Map();
 var ORDER_WINDOW_MS = 6e4;
 var ORDER_MAX_PER_WINDOW = 12;
@@ -939,13 +1016,27 @@ app.post("/api/orders", async (req, res) => {
         }
       }
     });
+    let loyalty = null;
+    if (authedUid) {
+      try {
+        loyalty = await awardLoyaltyAfterOrder(db, authedUid, {
+          orderId: orderRef.id,
+          total,
+          donationAmount,
+          paymentMethod
+        });
+      } catch (e) {
+        console.error("[Orders] Loyalty award failed:", e);
+      }
+    }
     res.status(201).json({
       id: orderRef.id,
       total,
       subtotal,
       rewardDiscount,
       couponDiscount,
-      deliveryFee
+      deliveryFee,
+      loyalty
     });
   } catch (error) {
     console.error("[Orders] Error:", error);

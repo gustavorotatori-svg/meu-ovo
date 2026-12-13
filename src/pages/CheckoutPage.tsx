@@ -17,8 +17,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { QRCodeSVG } from 'qrcode.react';
 import { generatePixPayload } from '../lib/pix';
 import { getCustomerStats, checkCouponTargeting, CustomerStats } from '../services/customerRatingService';
-import { updateStreak } from '../services/streakService';
-import { checkAndAwardAchievements, getAllAchievements } from '../services/achievementService';
+import { getMilestones } from '../services/streakService';
+import { getAllAchievements } from '../services/achievementService';
 import { trackEvent } from '../lib/analytics';
 import { createOrder } from '../services/orderService';
 
@@ -407,6 +407,25 @@ const total = serverTotal ?? totalCalculado;
       // valor oficial, para a tela e o WhatsApp baterem com o que foi cobrado.
       setServerTotal(created.total);
       setOrderId(created.id);
+
+      // Streak/achievements sao concedidos pelo servidor no POST /api/orders.
+      // O cliente so exibe o resultado (nao grava nada em streaks/achievements).
+      const loyalty = created.loyalty;
+      if (user?.id && loyalty) {
+        if (loyalty.milestoneDays) {
+          const milestone = getMilestones().find(m => m.days === loyalty.milestoneDays);
+          if (milestone) {
+            setTimeout(() => toast.success(t('checkout.milestoneToast', { label: milestone.label, reward: milestone.reward })), 2000);
+          }
+        }
+        if (loyalty.newAchievements.length > 0) {
+          const all = getAllAchievements();
+          loyalty.newAchievements.forEach(id => {
+            const ach = all.find(a => a.id === id);
+            if (ach) setTimeout(() => toast.success(t('checkout.achievementToast', { icon: ach.icon, label: ach.label, description: ach.description })), 4000);
+          });
+        }
+      }
     } catch (err) {
       console.error('[Checkout] Failed to create order:', err);
       toast.error(err instanceof Error ? err.message : t('checkout.errorSavingOrder'));
@@ -545,31 +564,6 @@ const total = serverTotal ?? totalCalculado;
 
     localStorage.setItem('customerPhone', phone);
     localStorage.setItem('meuovo_customer_name', name);
-    if (user?.id) {
-      updateStreak(user.id).then(result => {
-        if (result.milestone) {
-          setTimeout(() => toast.success(t('checkout.milestoneToast', { label: result.milestone.label, reward: result.milestone.reward })), 2000);
-        }
-      }).catch((err) => console.error('[Checkout] Streak update failed:', err));
-      // Ovos de Ouro (platform_loyalty) sao concedidos server-side em POST /api/orders
-      // (Admin SDK, atomico, idempotente; base = total calculado no servidor; NAO setDoc cliente).
-      checkAndAwardAchievements(user.id, {
-        orderCount: 0,
-        streakDays: 0,
-        totalDonated: donationAmount,
-        totalSpent: total,
-        favoriteCount: 0,
-        hasPix: paymentMethod === 'pix',
-      }).then(newly => {
-        if (newly.length > 0) {
-          const all = getAllAchievements();
-          newly.forEach(id => {
-            const ach = all.find(a => a.id === id);
-            if (ach) setTimeout(() => toast.success(t('checkout.achievementToast', { icon: ach.icon, label: ach.label, description: ach.description })), 4000);
-          });
-        }
-      }).catch((err) => console.error('[Checkout] Achievement check failed:', err));
-    }
     clearCart();
     setSubmitted(true);
     setSubmitting(false);

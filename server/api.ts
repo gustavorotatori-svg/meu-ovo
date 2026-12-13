@@ -9,7 +9,7 @@ dotenv.config();
 
 import { GoogleGenAI, Type } from "@google/genai";
 import { initializeApp as initAdminApp, cert, getApps } from 'firebase-admin/app';
-import { getFirestore, FieldValue, type DocumentReference } from 'firebase-admin/firestore';
+import { getFirestore, FieldValue, type DocumentReference, type Firestore } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { handleWebhook } from '../src/lib/whatsappWebhook.ts';
 
@@ -431,6 +431,125 @@ function toNumber(v: unknown): number {
   return Number.isFinite(n) && n >= 0 ? n : 0;
 }
 
+const STREAK_MILESTONES = [3, 7, 14, 30];
+
+// Mesmo calendario do cliente (America/Sao_Paulo), nao o UTC do servidor.
+function brazilDate(offsetDays = 0): string {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' })
+    .format(new Date(Date.now() + offsetDays * 86_400_000));
+}
+
+type LoyaltyOrderInput = {
+  orderId: string;
+  total: number;
+  donationAmount: number;
+  paymentMethod: string;
+};
+
+function computeAchievementIds(stats: {
+  orderCount: number;
+  streakDays: number;
+  totalDonated: number;
+  totalSpent: number;
+  favoriteCount: number;
+  hasPix: boolean;
+}): string[] {
+  const ids: string[] = [];
+  if (stats.orderCount >= 1) ids.push('first_order');
+  if (stats.orderCount >= 5) ids.push('five_orders');
+  if (stats.orderCount >= 10) ids.push('ten_orders');
+  if (stats.streakDays >= 3) ids.push('streak_3');
+  if (stats.streakDays >= 7) ids.push('streak_7');
+  if (stats.totalDonated > 0) ids.push('donation');
+  if (stats.totalDonated >= 50) ids.push('big_donor');
+  if (stats.hasPix) ids.push('pix_payment');
+  if (stats.favoriteCount >= 5) ids.push('favorites_5');
+  if (stats.totalSpent >= 500) ids.push('big_spender');
+  return ids;
+}
+
+/**
+ * Concede streak + achievements no servidor (Admin SDK), depois do pedido.
+ * Nunca confia em stats enviados pelo navegador. Idempotente por orderId.
+ */
+async function awardLoyaltyAfterOrder(
+  db: Firestore,
+  uid: string,
+  order: LoyaltyOrderInput,
+): Promise<{ currentStreak: number; milestoneDays: number; newAchievements: string[] }> {
+  const streakRef = db.collection('streaks').doc(uid);
+  const today = brazilDate();
+  const yesterday = brazilDate(-1);
+  let currentStreak = 0;
+  let milestoneDays = 0;
+
+  await db.runTransaction(async (t) => {
+    const snap = await t.get(streakRef);
+    const s = (snap.data() || {}) as Record<string, unknown>;
+    const last = typeof s.lastOrderDate === 'string' ? s.lastOrderDate : '';
+    currentStreak = toNumber(s.currentStreak);
+    if (last !== today) {
+      currentStreak = last === yesterday ? currentStreak + 1 : 1;
+      const longest = Math.max(currentStreak, toNumber(s.longestStreak));
+      const history = Array.isArray(s.streakHistory)
+        ? (s.streakHistory as unknown[]).filter((d): d is string => typeof d === 'string')
+        : [];
+      t.set(streakRef, {
+        currentStreak,
+        longestStreak: longest,
+        lastOrderDate: today,
+        streakHistory: [...history.filter((d) => d !== today), today].slice(-90),
+      }, { merge: true });
+    }
+    if (STREAK_MILESTONES.includes(currentStreak)) milestoneDays = currentStreak;
+  });
+
+  const statsRef = db.collection('user_stats').doc(uid);
+  const achievementsRef = db.collection('achievements').doc(uid);
+  const userSnap = await db.collection('users').doc(uid).get();
+  const userFavorites = (userSnap.data() || {}).favorites;
+  const favoriteCount = Array.isArray(userFavorites) ? userFavorites.length : 0;
+  let newAchievements: string[] = [];
+
+  await db.runTransaction(async (t) => {
+    const statsSnap = await t.get(statsRef);
+    const achievementsSnap = await t.get(achievementsRef);
+    const stats = (statsSnap.data() || {}) as Record<string, unknown>;
+    const processed = Array.isArray(stats.processedOrderIds)
+      ? (stats.processedOrderIds as unknown[]).filter((id): id is string => typeof id === 'string')
+      : [];
+
+    // Idempotencia: um pedido so conta uma vez, mesmo com retry.
+    if (processed.includes(order.orderId)) return;
+
+    const nextStats = {
+      orderCount: toNumber(stats.orderCount) + 1,
+      streakDays: currentStreak,
+      totalDonated: toNumber(stats.totalDonated) + order.donationAmount,
+      totalSpent: toNumber(stats.totalSpent) + order.total,
+      favoriteCount,
+      hasPix: stats.hasPix === true || order.paymentMethod === 'pix',
+    };
+    const prevUnlockedRaw = (achievementsSnap.data() || {}).unlocked;
+    const prevUnlocked = Array.isArray(prevUnlockedRaw)
+      ? (prevUnlockedRaw as unknown[]).filter((id): id is string => typeof id === 'string')
+      : [];
+    newAchievements = computeAchievementIds(nextStats).filter((id) => !prevUnlocked.includes(id));
+
+    t.set(statsRef, {
+      ...nextStats,
+      processedOrderIds: [...processed, order.orderId].slice(-200),
+      updatedAt: new Date().toISOString(),
+    }, { merge: true });
+    t.set(achievementsRef, {
+      unlocked: [...prevUnlocked, ...newAchievements],
+      lastChecked: new Date().toISOString(),
+    }, { merge: true });
+  });
+
+  return { currentStreak, milestoneDays, newAchievements };
+}
+
 // Rate limit simples por IP (o endpoint Ã© pÃºblico por causa do guest checkout).
 const orderHits = new Map<string, number[]>();
 const ORDER_WINDOW_MS = 60_000;
@@ -769,6 +888,22 @@ app.post('/api/orders', async (req, res) => {
       }
     });
 
+    // Streak + achievements: derivados no servidor a partir do pedido real.
+    // Best-effort: falha aqui nao pode derrubar um pedido ja criado.
+    let loyalty: { currentStreak: number; milestoneDays: number; newAchievements: string[] } | null = null;
+    if (authedUid) {
+      try {
+        loyalty = await awardLoyaltyAfterOrder(db, authedUid, {
+          orderId: orderRef.id,
+          total,
+          donationAmount,
+          paymentMethod,
+        });
+      } catch (e) {
+        console.error('[Orders] Loyalty award failed:', e);
+      }
+    }
+
     res.status(201).json({
       id: orderRef.id,
       total,
@@ -776,6 +911,7 @@ app.post('/api/orders', async (req, res) => {
       rewardDiscount,
       couponDiscount,
       deliveryFee,
+      loyalty,
     });
   } catch (error: any) {
     console.error('[Orders] Error:', error);

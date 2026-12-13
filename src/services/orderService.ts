@@ -35,6 +35,12 @@ export type OrderResponse = {
   rewardDiscount: number;
   couponDiscount: number;
   deliveryFee: number;
+  /** Streak/achievements calculados no servidor (null para guest/erro). */
+  loyalty?: {
+    currentStreak: number;
+    milestoneDays: number;
+    newAchievements: string[];
+  } | null;
 };
 
 /**

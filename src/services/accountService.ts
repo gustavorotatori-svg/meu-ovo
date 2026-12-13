@@ -1,8 +1,6 @@
 import { authedFetch } from '../lib/api';
 import { auth } from '../lib/firebase-auth';
 import { deleteUser } from 'firebase/auth';
-import { db } from '../lib/firebase';
-import { doc, deleteDoc } from 'firebase/firestore';
 
 export async function exportUserData(): Promise<{ filename: string; blob: Blob }> {
   const resp = await authedFetch('/api/account/export', { method: 'GET' });
@@ -30,13 +28,8 @@ export async function deleteAccountData(): Promise<void> {
     throw new Error(err?.error || 'Falha ao excluir sua conta. Tente novamente.');
   }
 
-  try {
-    const uid = user.uid;
-    const extraRefs = ['streaks', 'achievements', 'platform_loyalty'].map((col) => doc(db, col, uid));
-    await Promise.all(extraRefs.map((ref) => deleteDoc(ref).catch(() => {})));
-  } catch {
-    // Non-critical cleanup
-  }
+  // streaks/achievements/platform_loyalty are removed server-side by
+  // /api/account/data (Admin SDK); client-side deletes are blocked by rules.
 
   try {
     await deleteUser(user);

@@ -1,4 +1,4 @@
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import i18n from '../lib/i18n';
 import { formatCurrency, currencyLocale } from '../lib/utils';
@@ -58,24 +58,12 @@ export async function getAchievements(userId: string): Promise<AchievementState>
   return { unlocked: [], lastChecked: '' };
 }
 
-export async function checkAndAwardAchievements(userId: string, stats: AchievementStats): Promise<string[]> {
+/**
+ * @deprecated Achievements agora sao concedidos no servidor em POST /api/orders
+ * a partir das stats reais do pedido (Admin SDK). O Firestore bloqueia escrita
+ * do cliente em /achievements. Mantido como leitura para compatibilidade.
+ */
+export async function checkAndAwardAchievements(userId: string, _stats: AchievementStats): Promise<string[]> {
   const state = await getAchievements(userId);
-  const newlyUnlocked: string[] = [];
-
-  for (const a of ALL_ACHIEVEMENTS) {
-    if (!state.unlocked.includes(a.id) && a.condition(stats)) {
-      newlyUnlocked.push(a.id);
-    }
-  }
-
-  if (newlyUnlocked.length > 0) {
-    try {
-      await setDoc(doc(db, 'achievements', userId), {
-        unlocked: [...state.unlocked, ...newlyUnlocked],
-        lastChecked: new Date().toISOString(),
-      });
-    } catch { }
-  }
-
-  return newlyUnlocked;
+  return state.unlocked;
 }

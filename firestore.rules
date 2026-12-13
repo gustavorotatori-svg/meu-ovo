@@ -299,13 +299,16 @@ service cloud.firestore {
     // ─── STREAKS (daily order streaks) ────────────────────────────────────────
     match /streaks/{userId} {
       allow read: if request.auth.uid == userId || isPlatformAdmin();
-      allow write: if request.auth.uid == userId;
+      // Escrita so via Admin SDK em POST /api/orders. Permitir setDoc do
+      // cliente deixava o usuario forjar sequencia/milestone.
+      allow write: if false;
     }
 
     // ─── ACHIEVEMENTS ─────────────────────────────────────────────────────────
     match /achievements/{userId} {
       allow read: if request.auth.uid == userId || isPlatformAdmin();
-      allow write: if request.auth.uid == userId;
+      // Concessao so via Admin SDK em POST /api/orders (stats reais do pedido).
+      allow write: if false;
     }
 
     // ─── PLATFORM LOYALTY ──────────────────────────────────────────────────────

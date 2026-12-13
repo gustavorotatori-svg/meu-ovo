@@ -1,4 +1,4 @@
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import i18n from '../lib/i18n';
 import { showLocalNotification, getNotifPreferences } from './notificationService';
@@ -53,31 +53,14 @@ export async function getStreak(userId: string): Promise<StreakData> {
   return { currentStreak: 0, longestStreak: 0, lastOrderDate: '', streakHistory: [] };
 }
 
+/**
+ * @deprecated A sequencia agora e atualizada no servidor em POST /api/orders
+ * (Admin SDK). O Firestore bloqueia escrita do cliente em /streaks. Esta
+ * funcao apenas le o estado autoritativo e informa se o dia atual e milestone.
+ */
 export async function updateStreak(userId: string): Promise<UpdateStreakResult> {
-  const streak = await getStreak(userId);
-  const today = new Date().toLocaleDateString('sv-SE');
-  const yesterday = new Date(Date.now() - 86400000).toLocaleDateString('sv-SE');
-
-  let newStreak = 1;
-  if (streak.lastOrderDate === today) {
-    return { updated: streak, milestone: null };
-  }
-  if (streak.lastOrderDate === yesterday) {
-    newStreak = streak.currentStreak + 1;
-  }
-
-  const updated: StreakData = {
-    currentStreak: newStreak,
-    longestStreak: Math.max(newStreak, streak.longestStreak),
-    lastOrderDate: today,
-    streakHistory: [...streak.streakHistory, today].slice(-90),
-  };
-
-  try {
-    await setDoc(doc(db, 'streaks', userId), updated);
-  } catch { }
-
-  const milestone = MILESTONES.find(m => m.days === newStreak) || null;
+  const updated = await getStreak(userId);
+  const milestone = MILESTONES.find(m => m.days === updated.currentStreak) || null;
   return { updated, milestone: milestone ? localizeMilestone(milestone) : null };
 }
 
