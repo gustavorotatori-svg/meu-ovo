@@ -1078,11 +1078,21 @@ app.get("/api/account/export", requireAuth, async (req, res) => {
     const orders = ordersSnapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
     const loyaltySnapshot = await db.collection("loyalty_profiles").where("customerId", "==", uid).limit(100).get();
     const loyalty = loyaltySnapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+    const [streakDoc, achievementsDoc, platformLoyaltyDoc, userStatsDoc] = await Promise.all([
+      db.collection("streaks").doc(uid).get(),
+      db.collection("achievements").doc(uid).get(),
+      db.collection("platform_loyalty").doc(uid).get(),
+      db.collection("user_stats").doc(uid).get()
+    ]);
     const data = {
       exportedAt: (/* @__PURE__ */ new Date()).toISOString(),
       profile: userDoc.exists ? userDoc.data() : null,
       orders,
-      loyalty
+      loyalty,
+      streak: streakDoc.exists ? streakDoc.data() : null,
+      achievements: achievementsDoc.exists ? achievementsDoc.data() : null,
+      platformLoyalty: platformLoyaltyDoc.exists ? platformLoyaltyDoc.data() : null,
+      loyaltyStats: userStatsDoc.exists ? userStatsDoc.data() : null
     };
     res.setHeader("Content-Disposition", 'attachment; filename="meu-ovo-dados.json"');
     res.setHeader("Content-Type", "application/json; charset=utf-8");
@@ -1132,7 +1142,7 @@ app.delete("/api/account/data", requireAuth, async (req, res) => {
     await deleteWhere("loyalty_profiles", "customerId");
     await deleteWhere("dish_ratings", "userId");
     await deleteWhere("ovos_de_ouro_votes", "userId");
-    for (const collectionName of ["platform_loyalty", "streaks", "achievements"]) {
+    for (const collectionName of ["platform_loyalty", "streaks", "achievements", "user_stats"]) {
       await queueDelete(db.collection(collectionName).doc(uid));
     }
     await commitBatch();
