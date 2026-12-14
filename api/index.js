@@ -965,9 +965,12 @@ app.post("/api/orders", async (req, res) => {
       if (orderDoc[k] === void 0) orderDoc[k] = null;
     }
     const couponRef = appliedCoupon ? db.collection("coupons").doc(appliedCoupon.id) : null;
+    const plRef = authedUid ? db.collection("platform_loyalty").doc(authedUid) : null;
     await db.runTransaction(async (t) => {
-      if (couponRef) {
-        const cSnap = await t.get(couponRef);
+      const cSnap = couponRef ? await t.get(couponRef) : null;
+      const pSnap = appliedReward && rewardProfRef ? await t.get(rewardProfRef) : null;
+      const plSnap = plRef ? await t.get(plRef) : null;
+      if (couponRef && cSnap) {
         if (!cSnap.exists) throw new Error("cupom nao encontrado");
         const c = cSnap.data() || {};
         const used = toNumber(c.usageCount);
@@ -975,8 +978,7 @@ app.post("/api/orders", async (req, res) => {
         if (c.isActive !== true || used >= limit) throw new Error("cupom esgotado");
         t.set(couponRef, { usageCount: FieldValue.increment(1) }, { merge: true });
       }
-      if (appliedReward && rewardProfRef) {
-        const pSnap = await t.get(rewardProfRef);
+      if (appliedReward && rewardProfRef && pSnap) {
         const cur = pSnap.exists ? toNumber((pSnap.data() || {}).pointsBalance) : 0;
         if (cur < rewardRequired) throw new Error("pontos insuficientes");
         t.set(rewardProfRef, {
@@ -990,11 +992,9 @@ app.post("/api/orders", async (req, res) => {
         }, { merge: true });
       }
       t.set(orderRef, orderDoc);
-      if (authedUid) {
+      if (plRef && plSnap) {
         const pts = Math.floor(toNumber(orderDoc.total));
         if (pts > 0) {
-          const plRef = db.collection("platform_loyalty").doc(authedUid);
-          const plSnap = await t.get(plRef);
           const d = plSnap.data() || {};
           const hist = Array.isArray(d.pointsHistory) ? d.pointsHistory : [];
           const alreadyAwarded = hist.some((h) => h && h.orderId === orderRef.id);

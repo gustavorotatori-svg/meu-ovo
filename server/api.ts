@@ -827,10 +827,17 @@ app.post('/api/orders', async (req, res) => {
     // Re-verifica cupom + re-lÃª saldo + dÃ©bito + cria pedido + incrementa
     // numa Ãºnica transaÃ§Ã£o: sem TOCTOU, sem pontos perdidos, sem corrida.
     const couponRef = appliedCoupon ? db.collection('coupons').doc(appliedCoupon.id as string) : null;
+    const plRef = authedUid ? db.collection('platform_loyalty').doc(authedUid) : null;
     await db.runTransaction(async (t) => {
+      // Firestore exige TODAS as leituras antes de qualquer escrita.
+      // 1) Leituras
+      const cSnap = couponRef ? await t.get(couponRef) : null;
+      const pSnap = appliedReward && rewardProfRef ? await t.get(rewardProfRef) : null;
+      const plSnap = plRef ? await t.get(plRef) : null;
+
+      // 2) Validacoes (sem escrever)
       // Re-verifica cupom + incrementa atomicamente (anti-TOCTOU / anti-corrida).
-      if (couponRef) {
-        const cSnap = await t.get(couponRef);
+      if (couponRef && cSnap) {
         if (!cSnap.exists) throw new Error('cupom nao encontrado');
         const c = (cSnap.data() || {}) as Record<string, unknown>;
         const used = toNumber(c.usageCount);
@@ -840,8 +847,7 @@ app.post('/api/orders', async (req, res) => {
       }
 
       // Re-lÃª saldo + debita atomicamente; pedido sÃ³ Ã© criado se houver pontos.
-      if (appliedReward && rewardProfRef) {
-        const pSnap = await t.get(rewardProfRef);
+      if (appliedReward && rewardProfRef && pSnap) {
         const cur = pSnap.exists ? toNumber((pSnap.data() || {}).pointsBalance) : 0;
         if (cur < rewardRequired) throw new Error('pontos insuficientes');
         t.set(rewardProfRef, {
@@ -860,11 +866,9 @@ app.post('/api/orders', async (req, res) => {
       // â”€â”€ Ovos de Ouro (platform_loyalty) server-side, atomico, idempotente â”€â”€
       // Pontos NAO sao setados pelo cliente; base = orderDoc.total calculado no servidor.
       // POINTS_PER_REAL=1. Nao premiar duas vezes pelo mesmo pedido (orderId).
-      if (authedUid) {
+      if (plRef && plSnap) {
         const pts = Math.floor(toNumber(orderDoc.total));
         if (pts > 0) {
-          const plRef = db.collection('platform_loyalty').doc(authedUid);
-          const plSnap = await t.get(plRef);
           const d = plSnap.data() || {};
           const hist = Array.isArray((d as Record<string, unknown>).pointsHistory)
             ? ((d as Record<string, unknown>).pointsHistory as Array<Record<string, unknown>>)
