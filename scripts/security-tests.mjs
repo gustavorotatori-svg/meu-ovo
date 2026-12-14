@@ -97,9 +97,12 @@ async function main() {
   const hook = await req('POST', '/api/whatsapp/webhook', { body: {} });
   check('POST /api/whatsapp/webhook no-secret -> 401', hook.status === 401, hook.status);
   const blog = await req('GET', '/api/blog/news');
-  check('GET /api/blog/news no-key -> not 200', blog.status !== 200, blog.status);
-  const nl = await req('POST', '/api/newsletter/subscribe', { body: { email: 'a@b.com' } });
-  check('POST /api/newsletter/subscribe no-key -> not 200', nl.status !== 200, nl.status);
+  // Blog e newsletter sao publicos por design: as paginas publicas os consomem
+  // sem API key. O que importa e nao vazar segredo/stack nem gravar lixo: email
+  // invalido deve ser rejeitado (400) antes de qualquer escrita.
+  check('GET /api/blog/news public -> no secrets/stack', noSecrets(blog.text) && !/\n\s*at\s+\w|node_modules|webpack/.test(blog.text), blog.status);
+  const nl = await req('POST', '/api/newsletter/subscribe', { body: { email: 'not-an-email' } });
+  check('POST /api/newsletter/subscribe invalid email -> 400', nl.status === 400, nl.status);
   // invalid token must not pass
   const badTok = await req('GET', '/api/account/export', { headers: { authorization: 'Bearer not.a.real.token' } });
   check('GET /api/account/export invalid token -> 401', badTok.status === 401, badTok.status);

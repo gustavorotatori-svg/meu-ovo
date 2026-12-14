@@ -89,10 +89,10 @@ setInterval(() => {
     if (now > entry.resetAt) rateLimitMap.delete(key);
   }
 }, CLEANUP_INTERVAL);
-function rateLimit(maxRequests: number, windowMs: number) {
+function rateLimit(maxRequests: number, windowMs: number, scope = 'global') {
   return (req: express.Request, res: express.Response, next: express.NextFunction) => {
     const rawIp = req.ip || req.socket.remoteAddress || 'unknown';
-    const key = rawIp.replace(/^::ffff:/, '');
+    const key = scope + ':' + rawIp.replace(/^::ffff:/, '');
     const now = Date.now();
     const entry = rateLimitMap.get(key);
     if (!entry || now > entry.resetAt) {
@@ -377,8 +377,13 @@ Selecione ou crie tambÃ©m uma URL de imagem pÃºblica real (Unsplash ou Pexel
   }
 });
 
-app.get("/api/blog/news", async (req, res) => {
+let blogCache: { data: any; expiresAt: number } | null = null;
+const BLOG_CACHE_TTL_MS = 10 * 60 * 1000;
+app.get("/api/blog/news", rateLimit(10, 60000, 'blog'), async (req, res) => {
   try {
+    if (blogCache && Date.now() < blogCache.expiresAt) {
+      return res.json(blogCache.data);
+    }
     const response = await ai.models.generateContent({
       model: "gemini-3.1-flash-lite",
       contents: "Resuma as 3 Ãºltimas notÃ­cias de cada um destes sites para um blog de foodservice. Foque no que Ã© relevante para donos de restaurantes. Extraia tÃ­tulos, um breve resumo, links (estimados se nÃ£o puder ler) e tente descrever uma imagem que acompanharia a notÃ­cia.\n\nSites:\n1. https://sp.abrasel.com.br/noticias/\n2. https://anrbrasil.org.br/noticias/\n3. https://mercadoeconsumo.com.br/category/foodservice/",
@@ -395,6 +400,7 @@ app.get("/api/blog/news", async (req, res) => {
       }
     });
     const data = JSON.parse(response.text || "{}");
+    blogCache = { data, expiresAt: Date.now() + BLOG_CACHE_TTL_MS };
     res.json(data);
   } catch (error) {
     console.error("Error fetching news:", error);
@@ -924,7 +930,7 @@ app.post('/api/orders', async (req, res) => {
   }
 });
 
-app.post("/api/newsletter/subscribe", async (req, res) => {
+app.post("/api/newsletter/subscribe", rateLimit(5, 60000, 'newsletter'), async (req, res) => {
   const email = sanitizeString(req.body.email, 254);
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ error: "Valid email is required" });
@@ -1223,9 +1229,32 @@ app.post("/api/order/:id/payment-confirm", requireAuth, async (req, res) => {
 });
 
 const distPath = path.join(process.cwd(), 'dist');
-app.use(express.static(distPath));
+// Nao servir bundle do servidor, sourcemaps nem dotfiles por engano.
+// Mesmo guard do server.ts: sem isso, /server.cjs (gerado pelo build local)
+// era baixado como application/octet-stream pelo artefato serverless.
+app.use((req, res, next) => {
+  if (
+    /(^|\/)(server\.cjs|api\/index\.js)$/i.test(req.path) ||
+    /\.(cjs|map)$/i.test(req.path) ||
+    /(^|\/)\.[^/]+/.test(req.path)
+  ) {
+    return res.status(404).end();
+  }
+  next();
+});
+app.use(express.static(distPath, { dotfiles: 'deny', index: 'index.html' }));
 app.get('*', (req, res) => {
   res.sendFile(path.join(distPath, 'index.html'));
+});
+
+// Handler de erro global: nao vazar stack traces / HTML de erro do Express.
+// Sem isso, JSON malformado caia no error handler default (HTML + stack).
+app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  void next;
+  console.error('[API Error]', err?.message || err);
+  const status = Number.isInteger(err?.status) && err.status >= 400 && err.status < 500 ? err.status : 500;
+  if (res.headersSent) return;
+  res.status(status).json({ error: status >= 500 ? 'Internal server error' : 'Invalid request' });
 });
 
 export default app;

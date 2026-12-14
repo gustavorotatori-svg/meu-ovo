@@ -397,10 +397,10 @@ setInterval(() => {
     if (now > entry.resetAt) rateLimitMap.delete(key);
   }
 }, CLEANUP_INTERVAL);
-function rateLimit(maxRequests, windowMs) {
+function rateLimit(maxRequests, windowMs, scope = "global") {
   return (req, res, next) => {
     const rawIp = req.ip || req.socket.remoteAddress || "unknown";
-    const key = rawIp.replace(/^::ffff:/, "");
+    const key = scope + ":" + rawIp.replace(/^::ffff:/, "");
     const now = Date.now();
     const entry = rateLimitMap.get(key);
     if (!entry || now > entry.resetAt) {
@@ -645,8 +645,13 @@ Selecione ou crie tamb\xC3\xA9m uma URL de imagem p\xC3\xBAblica real (Unsplash 
     res.status(500).json({ error: "AI generation failed" });
   }
 });
-app.get("/api/blog/news", async (req, res) => {
+var blogCache = null;
+var BLOG_CACHE_TTL_MS = 10 * 60 * 1e3;
+app.get("/api/blog/news", rateLimit(10, 6e4, "blog"), async (req, res) => {
   try {
+    if (blogCache && Date.now() < blogCache.expiresAt) {
+      return res.json(blogCache.data);
+    }
     const response = await ai.models.generateContent({
       model: "gemini-3.1-flash-lite",
       contents: "Resuma as 3 \xC3\xBAltimas not\xC3\xADcias de cada um destes sites para um blog de foodservice. Foque no que \xC3\xA9 relevante para donos de restaurantes. Extraia t\xC3\xADtulos, um breve resumo, links (estimados se n\xC3\xA3o puder ler) e tente descrever uma imagem que acompanharia a not\xC3\xADcia.\n\nSites:\n1. https://sp.abrasel.com.br/noticias/\n2. https://anrbrasil.org.br/noticias/\n3. https://mercadoeconsumo.com.br/category/foodservice/",
@@ -663,6 +668,7 @@ app.get("/api/blog/news", async (req, res) => {
       }
     });
     const data = JSON.parse(response.text || "{}");
+    blogCache = { data, expiresAt: Date.now() + BLOG_CACHE_TTL_MS };
     res.json(data);
   } catch (error) {
     console.error("Error fetching news:", error);
@@ -1043,7 +1049,7 @@ app.post("/api/orders", async (req, res) => {
     res.status(500).json({ error: "Internal error" });
   }
 });
-app.post("/api/newsletter/subscribe", async (req, res) => {
+app.post("/api/newsletter/subscribe", rateLimit(5, 6e4, "newsletter"), async (req, res) => {
   const email = sanitizeString(req.body.email, 254);
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ error: "Valid email is required" });
@@ -1282,9 +1288,22 @@ app.post("/api/order/:id/payment-confirm", requireAuth, async (req, res) => {
   }
 });
 var distPath = path.join(process.cwd(), "dist");
-app.use(express.static(distPath));
+app.use((req, res, next) => {
+  if (/(^|\/)(server\.cjs|api\/index\.js)$/i.test(req.path) || /\.(cjs|map)$/i.test(req.path) || /(^|\/)\.[^/]+/.test(req.path)) {
+    return res.status(404).end();
+  }
+  next();
+});
+app.use(express.static(distPath, { dotfiles: "deny", index: "index.html" }));
 app.get("*", (req, res) => {
   res.sendFile(path.join(distPath, "index.html"));
+});
+app.use((err, req, res, next) => {
+  void next;
+  console.error("[API Error]", err?.message || err);
+  const status = Number.isInteger(err?.status) && err.status >= 400 && err.status < 500 ? err.status : 500;
+  if (res.headersSent) return;
+  res.status(status).json({ error: status >= 500 ? "Internal server error" : "Invalid request" });
 });
 var api_default = app;
 export {

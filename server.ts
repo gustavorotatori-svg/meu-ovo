@@ -92,10 +92,10 @@ async function startServer() {
       if (now > entry.resetAt) rateLimitMap.delete(key);
     }
   }, CLEANUP_INTERVAL);
-  function rateLimit(maxRequests: number, windowMs: number) {
+  function rateLimit(maxRequests: number, windowMs: number, scope = 'global') {
     return (req: express.Request, res: express.Response, next: express.NextFunction) => {
       const rawIp = req.ip || req.socket.remoteAddress || 'unknown';
-      const key = rawIp.replace(/^::ffff:/, '');
+      const key = scope + ':' + rawIp.replace(/^::ffff:/, '');
       const now = Date.now();
       const entry = rateLimitMap.get(key);
       if (!entry || now > entry.resetAt) {
@@ -172,9 +172,9 @@ async function startServer() {
     });
   });
 
-  // Protect costly endpoints with API key auth
-  app.use('/api/blog', requireApiKey);
-  app.use('/api/newsletter', requireApiKey);
+  // Blog e newsletter sao publicos por design: as paginas publicas os consomem
+  // direto do navegador, sem API key. O controle real aqui e rate limit dedicado
+  // (ver rotas abaixo) + cache, nao requireApiKey.
 
   // Input sanitization helpers
   const MAX_STRING_LEN = 500;
@@ -371,8 +371,14 @@ Selecione ou crie tambÃ©m uma URL de imagem pÃºblica real (Unsplash ou Pexel
    * Blog News Aggregation API
    * Fetches news from provided URLs and summarizes them using Gemini
    */
-  app.get("/api/blog/news", async (req, res) => {
+  // Cache de 10 min: o endpoint chama o Gemini (custo + latencia) e e publico.
+  let blogCache: { data: any; expiresAt: number } | null = null;
+  const BLOG_CACHE_TTL_MS = 10 * 60 * 1000;
+  app.get("/api/blog/news", rateLimit(10, 60000, 'blog'), async (req, res) => {
     try {
+      if (blogCache && Date.now() < blogCache.expiresAt) {
+        return res.json(blogCache.data);
+      }
       const urls = [
         "https://sp.abrasel.com.br/noticias/",
         "https://anrbrasil.org.br/noticias/",
@@ -409,6 +415,7 @@ Selecione ou crie tambÃ©m uma URL de imagem pÃºblica real (Unsplash ou Pexel
       });
 
       const data = JSON.parse(response.text || "{}");
+      blogCache = { data, expiresAt: Date.now() + BLOG_CACHE_TTL_MS };
       res.json(data);
     } catch (error) {
       console.error("Error fetching news:", error);
@@ -417,27 +424,26 @@ Selecione ou crie tambÃ©m uma URL de imagem pÃºblica real (Unsplash ou Pexel
   });
 
   /**
-   * Newsletter subscription simulation
+   * Newsletter subscription (publico por design; grava via Admin SDK)
    */
-  app.post("/api/newsletter/subscribe", async (req, res) => {
+  app.post("/api/newsletter/subscribe", rateLimit(5, 60000, 'newsletter'), async (req, res) => {
     const email = sanitizeString(req.body.email, 254);
     if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return res.status(400).json({ error: "Valid email is required" });
     }
-
     try {
-      const response = await ai.models.generateContent({
-        model: "gemini-3.1-flash-lite",
-        contents: `Gere um conteÃºdo de boas-vindas para o newsletter do 'Meu Ovo' para o email ${email}. 
-        O tom deve ser empreendedor, direto e parceiro. 
-        Inclua um resumo rÃ¡pido de uma notÃ­cia quente do setor de restaurantes (Abrasel ou ANR).`
-      });
-
-      res.json({ 
-        success: true, 
-        message: "Subscribed successfully!",
-        preview: response.text 
-      });
+      if (firebaseAdminInitialized) {
+        const db = adminDb();
+        const subRef = db.collection('newsletter_subscribers').doc(email.toLowerCase());
+        const existing = await subRef.get();
+        if (!existing.exists) {
+          await subRef.set({
+            email: email.toLowerCase(),
+            subscribedAt: new Date().toISOString(),
+          });
+        }
+      }
+      res.json({ success: true, message: "Subscribed successfully!" });
     } catch (error) {
       console.error("Newsletter error:", error);
       res.status(500).json({ error: "Subscription failed" });
