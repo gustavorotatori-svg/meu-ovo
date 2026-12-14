@@ -145,17 +145,11 @@ service cloud.firestore {
         && incoming().value is number && incoming().value >= 0
         && incoming().type in ['fixed', 'percent']
         && incoming().createdAt == request.time;
-      allow update: if (
-        isOwnerOrAdmin(existing().restaurantId)
-        && incoming().restaurantId == existing().restaurantId
-      ) || (
-        // Client increments usageCount: must be signed in, active, within limit, increment by exactly 1
-        isSignedIn()
-        && incoming().diff(existing()).affectedKeys().hasOnly(['usageCount'])
-        && existing().isActive == true
-        && (existing().usageLimit == null || existing().usageCount < existing().usageLimit)
-        && incoming().usageCount == existing().usageCount + 1
-      );
+      // usageCount so e incrementado pelo Admin SDK em POST /api/orders.
+      // Permitir incremento pelo cliente deixava qualquer usuario esgotar
+      // um cupom sem fazer pedido (griefing do limite).
+      allow update: if isOwnerOrAdmin(existing().restaurantId)
+        && incoming().restaurantId == existing().restaurantId;
       allow delete: if isOwnerOrAdmin(existing().restaurantId);
     }
 
