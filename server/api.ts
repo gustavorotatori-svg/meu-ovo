@@ -500,8 +500,9 @@ async function awardLoyaltyAfterOrder(
         lastOrderDate: today,
         streakHistory: [...history.filter((d) => d !== today), today].slice(-90),
       }, { merge: true });
+      // So avisa milestone quando a sequencia realmente avancou hoje.
+      if (STREAK_MILESTONES.includes(currentStreak)) milestoneDays = currentStreak;
     }
-    if (STREAK_MILESTONES.includes(currentStreak)) milestoneDays = currentStreak;
   });
 
   const statsRef = db.collection('user_stats').doc(uid);

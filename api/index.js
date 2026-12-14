@@ -715,8 +715,8 @@ async function awardLoyaltyAfterOrder(db, uid, order) {
         lastOrderDate: today,
         streakHistory: [...history.filter((d) => d !== today), today].slice(-90)
       }, { merge: true });
+      if (STREAK_MILESTONES.includes(currentStreak)) milestoneDays = currentStreak;
     }
-    if (STREAK_MILESTONES.includes(currentStreak)) milestoneDays = currentStreak;
   });
   const statsRef = db.collection("user_stats").doc(uid);
   const achievementsRef = db.collection("achievements").doc(uid);
